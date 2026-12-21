@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Crie o sorteio do amigo secreto da sua família e envie um link secreto para cada participante. Ninguém vê o resultado dos outros — nem você, que organiza.">
+<title>Sorteio Amigo Secreto — Natal da família</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%84%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<div class="snow" aria-hidden="true"></div>
+
+<header class="site-header">
+  <a class="brand" href="/">🎄 <span>Sorteio Amigo Secreto</span></a>
+</header>
+
+<!-- ============================ HOME ============================ -->
+<section id="view-home" class="view">
+  <div class="hero">
+    <div class="hero-copy">
+      <span class="badge">Natal · Família</span>
+      <h1>O amigo secreto <em>sem ninguém ver o resultado</em></h1>
+      <p class="lead">Monte a lista, sorteie de uma vez e envie um link secreto
+      para cada pessoa. Cada participante descobre <strong>só o próprio
+      resultado</strong> — nem quem organiza vê os outros sorteios.</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="#criar">Criar sorteio 🎁</a>
+        <a class="btn btn-ghost" href="#como-funciona">Como funciona</a>
+      </div>
+      <div id="resume-box" class="resume-box" hidden></div>
+    </div>
+    <div class="hero-art">
+      <img src="/img/hero.png" alt="Presente de Natal com etiqueta secreta" width="520" height="520">
+    </div>
+  </div>
+
+  <div id="como-funciona" class="steps">
+    <article class="step">
+      <span class="step-num">1</span>
+      <h3>Monte a lista</h3>
+      <p>Adicione todos os participantes, <strong>incluindo você</strong>. Opcionalmente, impeça casais ou irmãos de se sortearem.</p>
+    </article>
+    <article class="step">
+      <span class="step-num">2</span>
+      <h3>Sorteie de uma vez</h3>
+      <p>O sorteio é feito no servidor: ninguém sorteia a si mesmo e ninguém aparece duas vezes.</p>
+    </article>
+    <article class="step">
+      <span class="step-num">3</span>
+      <h3>Envie os links</h3>
+      <p>Cada pessoa recebe um link único e só vê quem ela pegou. Você envia por WhatsApp, e-mail ou copiando o link.</p>
+    </article>
+  </div>
+
+  <div class="privacy-note">
+    <span class="privacy-icon" aria-hidden="true">🔒</span>
+    <p><strong>Privacidade de verdade:</strong> o painel do organizador mostra
+    apenas os <em>links para enviar</em> — nunca quem sorteou quem. O resultado
+    de cada pessoa aparece somente no link dela.</p>
+  </div>
+
+  <form id="create-form" class="card form-card" novalidate>
+    <h2 id="criar">Criar o sorteio</h2>
+
+    <div class="field-grid">
+      <label class="field">
+        <span>Título do sorteio</span>
+        <input type="text" id="draw-title" maxlength="60" placeholder="Amigo Secreto Natal 2026" autocomplete="off">
+      </label>
+      <label class="field">
+        <span>Valor do presente <small>(opcional)</small></span>
+        <input type="text" id="draw-value" maxlength="40" placeholder="Ex.: R$ 50" autocomplete="off">
+      </label>
+    </div>
+
+    <label class="field">
+      <span>Seu nome <small>(você participa e vê apenas o seu resultado)</small></span>
+      <input type="text" id="my-name" maxlength="60" placeholder="Ex.: João" autocomplete="off">
+    </label>
+
+    <div class="field">
+      <span class="field-label">Participantes <small>— inclua a si mesmo(a)</small></span>
+      <div id="participants" class="participants"></div>
+      <button type="button" id="add-participant" class="btn btn-outline btn-small">+ Adicionar participante</button>
+    </div>
+
+    <details class="restrictions" id="restrictions">
+      <summary>Restrições <small>(opcional) — ex.: casais que não podem se sortear</small></summary>
+      <p class="muted">Toque nos nomes para impedir que uma pessoa sorteie a outra.</p>
+      <div id="restrictions-list" class="restrictions-list"></div>
+    </details>
+
+    <p id="form-error" class="form-error" hidden></p>
+
+    <button type="submit" id="submit-btn" class="btn btn-primary btn-big">Sortear agora 🎁</button>
+    <p class="fine-print">O resultado fica guardado no servidor e só aparece no link de cada participante.</p>
+  </form>
+</section>
+
+<!-- ============================ PAINEL ============================ -->
+<section id="view-panel" class="view" hidden>
+  <main class="page narrow">
+    <div class="banner">🎉 <span>Sorteio realizado! Agora é só enviar os links.</span></div>
+
+    <div class="card">
+      <h1 id="panel-title">Sorteio</h1>
+      <p class="muted" id="panel-meta"></p>
+      <div id="panel-self" class="self-box" hidden>
+        <div>
+          <strong>Seu resultado está pronto</strong>
+          <p class="muted">Só você pode ver este resultado.</p>
+        </div>
+        <a class="btn btn-primary" id="panel-self-link" href="#">Ver meu resultado</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Links secretos</h2>
+      <p class="warn">⚠️ Envie cada link <strong>apenas para a pessoa</strong>
+      correspondente: quem abre o link vê o resultado daquele participante.
+      Aqui não aparecem resultados — nem para você.</p>
+      <ul id="panel-list" class="link-list"></ul>
+    </div>
+
+    <div class="card">
+      <h2>Salvar este painel</h2>
+      <div class="copy-row">
+        <input type="text" id="panel-url" readonly aria-label="Link do painel">
+        <button type="button" class="btn btn-outline" id="copy-panel">Copiar</button>
+      </div>
+      <p class="muted">Guarde este link para reabrir o painel e reenviar links
+      depois. Ele também foi salvo automaticamente neste navegador.</p>
+      <a class="btn btn-ghost" href="/">← Criar outro sorteio</a>
+    </div>
+  </main>
+</section>
+
+<!-- ============================ RESULTADO ============================ -->
+<section id="view-result" class="view" hidden>
+  <main class="result-wrap">
+    <div class="result-card">
+      <img class="result-img" src="/img/gift.png" alt="" width="360" height="360">
+      <p class="result-kicker">🎄 Amigo Secreto</p>
+      <h1 id="result-title">Resultado</h1>
+      <p class="hello">Olá, <strong id="result-name"></strong> 👋</p>
+      <p class="you-draw">Você sorteou</p>
+      <p class="drawn-name" id="result-drawn"></p>
+      <p class="result-value" id="result-value" hidden></p>
+      <p class="result-note">🤫 Guarde o segredo até o dia do encontro!</p>
+      <p class="result-meta" id="result-meta"></p>
+    </div>
+    <p class="result-privacy">Este link é pessoal e intransferível — não compartilhe com mais ninguém.</p>
+    <p id="result-error" class="form-error center" hidden></p>
+  </main>
+</section>
+
+<footer class="site-footer">
+  <p>🎄 Feito para o amigo secreto da família — resultados secretos, links só seus.</p>
+</footer>
+
+<div id="toast" class="toast" hidden></div>
+
+<script src="/app.js" defer></script>
+</body>
+</html>

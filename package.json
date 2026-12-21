@@ -1,0 +1,9 @@
+{
+  "name": "sorteioamigo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Site de sorteio de amigo secreto com links secretos por participante",
+  "scripts": {
+    "start": "node server.js"
+  }
+}
