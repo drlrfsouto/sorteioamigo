@@ -104,13 +104,19 @@ Fluxo igual ao de sempre:
 
 ## ⚠️ Regras de ouro
 
-1. **Não reinicie o túnel depois de enviar os links.** O endereço
+1. **Crie o sorteio com o site aberto pelo endereço do túnel** (o
+   `https://....trycloudflare.com`), nunca pelo IP local. Os links são
+   montados com o endereço que está no navegador no momento da criação — se
+   você criar pelo `192.168.x.x`, os links só abririam dentro de casa.
+   O ideal: abra o endereço do túnel no computador, crie o sorteio por lá e
+   só depois envie os links.
+2. **Não reinicie o túnel depois de enviar os links.** O endereço
    `trycloudflare` muda quando o túnel reinicia (reboot do ZimaOS, queda de
    energia, atualização). Se mudar, os links antigos param de abrir — veja
    como recuperar abaixo.
-2. **Anote o endereço do painel** num lugar seguro (o link já fica salvo no
+3. **Anote o endereço do painel** num lugar seguro (o link já fica salvo no
    navegador do computador em que você criou o sorteio).
-3. **Guarde o endereço do site** — é ele que você manda para a família.
+4. **Guarde o endereço do site** — é ele que você manda para a família.
 
 ### Se o endereço mudou (reboot, etc.)
 
