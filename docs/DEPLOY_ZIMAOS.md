@@ -56,14 +56,17 @@ Se não lembrar do link do painel, use o comando de recuperação na seção
 "Se o endereço mudou" abaixo.
 
 **"Como atualizo o site depois de uma atualização no GitHub?"**
-Pelo terminal do ZimaOS, na pasta do projeto:
+⚠️ Só atualize **antes** de criar e enviar os links! O comando
 
 ```bash
 docker compose pull && docker compose up -d
 ```
 
-Ou reinstale o app pela interface do ZimaOS (o compose baixa a imagem mais
-recente).
+recria os containers — inclusive o túnel — e **o endereço trycloudflare
+muda**, o que quebra todos os links já enviados. Depois de enviar os links,
+**não atualize, reinstale nem reinicie** nada até o evento acabar. Se
+precisar atualizar mesmo assim, terá que reenviar todos os links com o
+endereço novo (Passos de recuperação acima).
 
 ---
 
