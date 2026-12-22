@@ -23,6 +23,26 @@ Vantagens do servidor caseiro:
 
 ---
 
+## ❓ Perguntas rápidas
+
+**"Testei abrir o ZimaOS de fora e não abre — preciso configurar o roteador?"**
+Não, e nada precisa ser exposto. O painel do ZimaOS é interface de
+administração e **não deve** ficar acessível fora de casa. Quem funciona de
+fora é o **endereço do túnel** (`https://....trycloudflare.com`): o túnel
+sai da sua casa até a Cloudflare, então não há porta para abrir, nenhuma
+configuração no roteador e nem problema de CGNAT.
+
+**"Qual endereço eu mando para a família?"**
+Somente o do túnel (Passo 4). Nunca o IP local (`192.168.x.x:3000`) nem
+`zimaos.local` — esses só funcionam dentro de casa.
+
+**"Copiei o endereço do túnel e não abriu de fora"**
+Confirme nos logs do container `sorteioamigo-tunnel` que a URL é a **atual**
+(se o túnel reiniciar, ela muda). Depois teste com o celular nos **dados
+móveis** (fora do Wi-Fi).
+
+---
+
 ## Caminho A — sem terminal (recomendado)
 
 Você vai colar um arquivo de configuração na interface do ZimaOS. Em
