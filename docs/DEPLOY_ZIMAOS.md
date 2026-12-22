@@ -41,6 +41,30 @@ Confirme nos logs do container `sorteioamigo-tunnel` que a URL é a **atual**
 (se o túnel reiniciar, ela muda). Depois teste com o celular nos **dados
 móveis** (fora do Wi-Fi).
 
+**"Criei o sorteio pelo IP local (`192.168.x.x`) e os links não abrem fora"**
+O sorteio **não se perde** — só o endereço nos links está errado. Recuperação:
+
+1. Pegue o endereço do túnel nos logs de `sorteioamigo-tunnel`.
+2. Em casa, abra o painel pelo IP local (ele funciona), copie a URL do
+   painel (termina em `/painel/...`).
+3. Troque `http://192.168.x.x:3000` pelo endereço do túnel na barra de
+   endereço e abra — o painel reabre e os links já saem com o endereço certo.
+4. **Reenvie todos os links** (os antigos, com IP local, não abrem fora).
+5. Teste no celular com **dados móveis** antes de reenviar.
+
+Se não lembrar do link do painel, use o comando de recuperação na seção
+"Se o endereço mudou" abaixo.
+
+**"Como atualizo o site depois de uma atualização no GitHub?"**
+Pelo terminal do ZimaOS, na pasta do projeto:
+
+```bash
+docker compose pull && docker compose up -d
+```
+
+Ou reinstale o app pela interface do ZimaOS (o compose baixa a imagem mais
+recente).
+
 ---
 
 ## Caminho A — sem terminal (recomendado)

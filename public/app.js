@@ -317,6 +317,31 @@ async function loadResult(token) {
   $('#result-meta').textContent = 'Sorteado em ' + formatDate(data.createdAt);
 }
 
+/* ---------------- aviso de acesso local ---------------- */
+
+function isLocalAccess() {
+  const h = location.hostname;
+  return (
+    h === 'localhost' || h === '127.0.0.1' || h === '::1' ||
+    /^192\.168\./.test(h) || /^10\./.test(h) ||
+    /^172\.(1[6-9]|2\d|3[01])\./.test(h) || /^169\.254\./.test(h) ||
+    /\.local$/i.test(h) || /^\d{1,3}(\.\d{1,3}){3}$/.test(h)
+  );
+}
+
+function showLocalWarning() {
+  if (!isLocalAccess()) return;
+  const html =
+    '⚠️ Você está acessando por <strong>' + esc(location.host) +
+    '</strong> (rede local). Os links criados por aqui <strong>não abrem fora de casa</strong>. ' +
+    'Pegue o endereço público no ZimaOS → container <code>sorteioamigo-tunnel</code> → Logs ' +
+    '(um <code>https://....trycloudflare.com</code>), acesse por ele e crie/reenvie os links por lá.';
+  for (const id of ['warn-home', 'warn-panel']) {
+    const el = document.getElementById(id);
+    if (el) { el.innerHTML = html; el.hidden = false; }
+  }
+}
+
 /* ---------------- rotas ---------------- */
 
 function route() {
@@ -340,4 +365,5 @@ document.addEventListener('DOMContentLoaded', () => {
     inputs[inputs.length - 1].focus();
   });
   route();
+  showLocalWarning();
 });
