@@ -337,6 +337,7 @@ function serveSpa(res) {
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   const pathname = decodeURIComponent(url.pathname);
+  console.log(`${new Date().toISOString()} ${req.method} ${pathname} host=${req.headers.host || '-'} ref=${req.headers.referer || '-'}`);
 
   try {
     if (req.method === 'POST' && pathname === '/api/draws') {

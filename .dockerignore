@@ -1,0 +1,7 @@
+.git
+.github
+data
+node_modules
+docs
+*.md
+.dockerignore

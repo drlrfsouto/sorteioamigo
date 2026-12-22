@@ -26,6 +26,20 @@ node server.js        # ou: npm start
 - Porta: `PORT` (padrão 3000)
 - Dados: `data/draws.json` (resultados nunca saem do servidor)
 
+## Publicar (servidor caseiro ZimaOS)
+
+O **GitHub Pages não serve para este site** (é estático e não roda o
+servidor). O caminho é rodar no seu ZimaOS + túnel gratuito — passo a passo
+completo em **[docs/DEPLOY_ZIMAOS.md](docs/DEPLOY_ZIMAOS.md)**.
+
+```bash
+git clone -b arena/1d82748e-sorteioamigo https://github.com/drlrfsouto/sorteioamigo.git
+cd sorteioamigo && docker compose up -d
+```
+
+Ou importe o `docker-compose.yml` na interface do ZimaOS
+(*Install a customized app → Import*).
+
 ## Privacidade
 
 - A API de resultado devolve apenas `você → quem você sorteou`.

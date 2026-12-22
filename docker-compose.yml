@@ -1,0 +1,28 @@
+services:
+  app:
+    image: ghcr.io/drlrfsouto/sorteioamigo:latest
+    container_name: sorteioamigo
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    volumes:
+      - sorteio_data:/app/data
+    networks:
+      - sorteio
+
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    container_name: sorteioamigo-tunnel
+    restart: unless-stopped
+    command: tunnel --url http://app:3000 --no-autoupdate
+    depends_on:
+      - app
+    networks:
+      - sorteio
+
+volumes:
+  sorteio_data:
+
+networks:
+  sorteio:
+    driver: bridge
