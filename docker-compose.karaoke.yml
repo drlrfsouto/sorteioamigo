@@ -1,6 +1,7 @@
 services:
   app:
     image: ghcr.io/drlrfsouto/sorteioamigo:latest
+    pull_policy: always
     container_name: karaoke-app
     restart: unless-stopped
     command: node karaoke/server.js
@@ -15,6 +16,7 @@ services:
 
   tunnel:
     image: cloudflare/cloudflared:latest
+    pull_policy: always
     container_name: karaoke-tunnel
     restart: unless-stopped
     command: tunnel --url http://app:3001 --no-autoupdate

@@ -11,14 +11,18 @@ Celular da família → QR code → endereço do túnel do karaokê → ZimaOS
 ## Passo 0 — pré-requisito
 
 O sorteio já está instalado e rodando (guia `DEPLOY_ZIMAOS.md`)? Ótimo.
-O karaokê usa a **mesma imagem** que já está no seu ZimaOS — se você
-instalou o sorteio hoje, provavelmente não precisa nem atualizar nada.
 
-> Imagem nova (com o karaokê) publicada automaticamente no GitHub a cada
-> alteração. Se o seu ZimaOS instalou o sorteio antes disso, rode uma
-> atualização **só depois do Natal** (ou agora, se o sorteio ainda não foi
-> enviado) — `docker compose pull && docker compose up -d` na pasta do
-> sorteio. **Nunca atualize depois de enviar os links do amigo secreto.**
+> ⚠️ **Imagem velha em cache**: o karaokê usa a **mesma tag** de imagem do
+> sorteio (`ghcr.io/drlrfsouto/sorteioamigo:latest`). Se o seu ZimaOS
+> baixou essa tag **antes do karaokê existir**, o Docker não baixa de novo
+> sozinho e o container falha com
+> `Cannot find module '/app/karaoke/server.js'`.
+>
+> **Correção:** `docker pull ghcr.io/drlrfsouto/sorteioamigo:latest` e
+> recrie o container do app `karaoke` (o compose novo tem
+> `pull_policy: always`, então passa a baixar a imagem atualizada a cada
+> start). **Não atualize o sorteio por causa disso** — siga a regra de não
+> mexer no sorteio até o evento.
 
 ## Passo 1 — importar o compose do karaokê
 
