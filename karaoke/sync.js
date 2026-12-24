@@ -47,9 +47,9 @@ function sources() {
   return list;
 }
 
-async function fetchText(url) {
+async function fetchText(url, timeoutMs = 15000) {
   const ctrl = new AbortController();
-  const t = setTimeout(() => ctrl.abort(), 12000);
+  const t = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
     const res = await fetch(url, {
       headers: { 'User-Agent': UA, 'Accept-Language': 'pt-BR,pt;q=0.9' },
@@ -152,13 +152,59 @@ function parsePage(html, category) {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-/** Busca todas as fontes e devolve o catálogo consolidado. */
+const stripCdata = (s) => s.replace(/^<!\[CDATA\[/, '').replace(/\]\]>$/, '').trim();
+
+/**
+ * Catálogo COMPLETO a partir dos video-sitemaps do Google (5 arquivos com
+ * milhares de entradas cada: loc, título, miniatura, duração, player).
+ */
+function parseVideoSitemap(xml) {
+  const songs = [];
+  const seen = new Set();
+  const blocks = xml.split('<url>').slice(1);
+  for (const block of blocks) {
+    const locM = block.match(/<loc>([\s\S]*?)<\/loc>/);
+    const titleM =
+      block.match(/<video:title>([\s\S]*?)<\/video:title>/) ||
+      block.match(/<video:title>\s*<!\[CDATA\[([\s\S]*?)\]\]>\s*<\/video:title>/);
+    const thumbM = block.match(/(?:i\.ytimg\.com|img\.youtube\.com)\/vi\/([A-Za-z0-9_-]{11})\//);
+    const embedM = block.match(/youtube\.com\/embed\/([A-Za-z0-9_-]{11})/);
+    const durM = block.match(/<video:duration>(\d+)<\/video:duration>/);
+
+    const videoId = (thumbM && thumbM[1]) || (embedM && embedM[1]);
+    let loc = locM ? decodeEntities(locM[1].trim()) : '';
+    if (!videoId || !loc) continue;
+    if (loc.startsWith('/')) loc = BASE + loc;
+    if (!loc.includes('tvkaraoke.com.br/')) continue;
+    if (seen.has(videoId)) continue;
+
+    let title = titleM ? decodeEntities(stripCdata(titleM[1])).trim() : '';
+    if (!title) title = titleFromSlug(loc);
+    if (!title) continue;
+
+    const sec = durM ? Number(durM[1]) : 0;
+    const duration = sec
+      ? String(Math.floor(sec / 60)).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0')
+      : '';
+
+    seen.add(videoId);
+    songs.push({ videoId, title, url: loc, duration, category: 'catalogo' });
+  }
+  return songs;
+}
+
+/**
+ * Busca todas as fontes e devolve o catálogo consolidado:
+ *  1) páginas de listagem (top, novas, categorias) — ganham categorias;
+ *  2) video-sitemaps — preenchem o resto = catálogo inteiro do site.
+ */
 async function syncCatalog(log = console.log) {
   const pages = sources();
   const byId = new Map();
   let ok = 0;
   let fail = 0;
 
+  //1) listagens
   for (let i = 0; i < pages.length; i += 3) {
     const batch = pages.slice(i, i + 3);
     const results = await Promise.allSettled(
@@ -181,6 +227,31 @@ async function syncCatalog(log = console.log) {
     });
     await sleep(300);
   }
+  const listed = byId.size;
+
+  //2) video-sitemaps (catálogo completo; arquivos grandes, um por vez)
+  try {
+    const idx = await fetchText(BASE + '/video-sitemap-index.xml', 30000);
+    const files = [...idx.matchAll(/<loc>([^<]*video-sitemap-\d+\.xml)<\/loc>/g)].map((m) =>
+      m[1].startsWith('/') ? BASE + m[1] : m[1]
+    );
+    log(`sync: ${files.length} video-sitemap(s) no índice`);
+    for (const f of files) {
+      try {
+        const xml = await fetchText(f, 90000);
+        const songs = parseVideoSitemap(xml);
+        for (const s of songs) if (!byId.has(s.videoId)) byId.set(s.videoId, s);
+        ok++;
+        log(`sync: ${f.split('/').pop()} → ${songs.length} entradas`);
+      } catch (e) {
+        fail++;
+        log(`sync: falhou ${f}: ${e && e.message}`);
+      }
+      await sleep(300);
+    }
+  } catch (e) {
+    log(`sync: índice de video-sitemap indisponível: ${e && e.message}`);
+  }
 
   const songs = [...byId.values()];
   if (!songs.length) throw new Error(`nenhuma música encontrada (ok=${ok}, fail=${fail})`);
@@ -189,8 +260,9 @@ async function syncCatalog(log = console.log) {
     syncedAt: new Date().toISOString(),
     pagesOk: ok,
     pagesFail: fail,
+    listed,
     songs,
   };
 }
 
-module.exports = { syncCatalog, parsePage, sources };
+module.exports = { syncCatalog, parsePage, parseVideoSitemap, sources };

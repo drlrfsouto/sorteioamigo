@@ -103,6 +103,22 @@ async function main() {
   r = await j('GET', '/api/sync');
   ok(r.status === 200 && typeof r.data.running === 'boolean', 'status do sync', { running: r.data.running, err: r.data.lastError });
 
+  console.log('— catálogo em massa (servidor) —');
+  r = await j('GET', '/api/songs?random=1&limit=1');
+  ok(r.status === 200 && r.data.songs.length === 1, 'random sorteia1 música', r.data.songs[0] && r.data.songs[0].title);
+
+  r = await j('GET', '/api/songs?videoId=MFBceAZHjE8');
+  ok(r.data.count === 1 && /Ana Castela/.test(r.data.songs[0].title), 'busca exata por videoId', r.data.songs[0]);
+
+  r = await j('GET', '/api/songs?category=destaque&limit=5');
+  ok(r.data.count >= 5, `categoria destaque tem ${r.data.count}`);
+
+  r = await j('GET', '/api/songs?category=naoexiste');
+  ok(r.data.count === 0, 'categoria inexistente →0');
+
+  r = await j('GET', '/api/songs?q=' + encodeURIComponent('gloria') + '&limit=10');
+  ok(r.data.count >= 1 && /Gloria/i.test(r.data.songs[0].title), 'busca sem acento/case', r.data.songs[0]);
+
   r = await j('POST', '/api/queue/clear');
   ok(r.data.state.queue.length === 0, 'limpar fila');
 

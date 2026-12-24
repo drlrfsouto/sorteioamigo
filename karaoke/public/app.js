@@ -14,6 +14,7 @@ const CAT_ROWS = [
   { key: 'latinas', label: '💃 Portuguesas, Espanholas & Latinas' },
   { key: 'gospel', label: '🙏 Gospel' },
   { key: 'asiaticas', label: '🌸 Asiáticas' },
+  { key: 'catalogo', label: '🎵 Todo o catálogo' },
   { key: 'varias', label: '🎵 Mais músicas' },
 ];
 
@@ -27,16 +28,25 @@ const esc = (s) =>
 
 const thumbOf = (id) => `https://i.ytimg.com/vi/${id}/mqdefault.jpg`;
 
-let catalog = []; // todas as músicas
+// Índice local das músicas já exibidas (linhas, busca, modal).
+const songIndex = new Map();
+function remember(songs) {
+  for (const s of songs || []) if (!songIndex.has(s.videoId)) songIndex.set(s.videoId, s);
+}
+function getSong(id) {
+  return songIndex.get(id) || null;
+}
+
 let st = null; // último estado do servidor
-let yt = null; // player do YouTube
+let homeRows = []; // [{row, songs}] para re-renderizar após favoritar
+let lastSearch = '';
+let yt = null;
 let ytReady = false;
 let loadedVideoId = null;
 let playerOpen = false;
 let countdownTimer = null;
-let armedFromQid = null; // qid da rodada que está com contagem regressiva
+let armedFromQid = null;
 let toastTimer = null;
-let hoverTimer = null;
 
 // ---------------------------------------------------------------- utils
 
@@ -67,15 +77,6 @@ function singerName() {
   return localStorage.getItem('karaoke:singer') || '';
 }
 
-function voterId() {
-  let v = localStorage.getItem('karaoke:voter');
-  if (!v) {
-    v = 'v' + Math.random().toString(36).slice(2, 12);
-    localStorage.setItem('karaoke:voter', v);
-  }
-  return v;
-}
-
 // ---------------------------------------------------------------- estado
 
 async function refreshState() {
@@ -87,10 +88,8 @@ async function refreshState() {
 }
 
 function renderState(prev) {
-  // badge da fila
   const n = st.queue.length;
   $('#queue-count').textContent = n;
-  $('#qp-count') && ($('#qp-count').textContent = n ? `(${n})` : '');
 
   // botão "tocar a fila" (visível fora do palco; também recupera fila presa)
   $('#hero-start').hidden = playerOpen || n === 0;
@@ -104,104 +103,112 @@ function renderState(prev) {
     mini.hidden = true;
   }
 
-  // painel da fila
+  // rodapé com tamanho do catálogo
+  if (st.catalog) {
+    $('#footer-catalog').textContent =
+      `${st.catalog.count.toLocaleString('pt-BR')} músicas` +
+      (st.catalog.syncedAt
+        ? ` · sincronizado ${new Date(st.catalog.syncedAt).toLocaleDateString('pt-BR')}`
+        : ' · amostra local');
+  }
+
   renderQueue();
 
-  // rodada de notas
   const ended = Boolean(st.current && st.current.endedAt);
   if (ended) showScore();
   else if (!ended && prev && prev.current && prev.current.endedAt) hideScore();
 
-  // se outra tela iniciou uma música diferente
   if (st.current && playerOpen && ytReady && st.current.videoId !== loadedVideoId && !ended) {
     loadVideo(st.current.videoId);
   }
 
-  // se o player está aberto mas não há mais música (outra tela limpou)
-  if (playerOpen && !st.current && !armedFromQid) {
-    closePlayer();
-  }
+  if (playerOpen && !st.current && !armedFromQid) closePlayer();
 
-  // contagem regressiva (inicia só uma vez por rodada)
-  if (ended && playerOpen && armedFromQid !== st.current.qid) {
-    startCountdown();
-  }
+  if (ended && playerOpen && armedFromQid !== st.current.qid) startCountdown();
 }
 
-// ---------------------------------------------------------------- catálogo
+// ---------------------------------------------------------------- catálogo (linhas)
 
 function cardHtml(song) {
-  const fav = (st && st.favorites || []).some((f) => f.videoId === song.videoId);
+  const fav = (st && st.favorites) || [];
+  const isFav = fav.some((f) => f.videoId === song.videoId);
   return `
-    <article class="card" data-id="${esc(song.videoId)}" data-title="${esc(song.title)}" data-dur="${esc(song.duration || '')}">
+    <article class="card" data-id="${esc(song.videoId)}">
       <div class="thumb">
         <img src="${thumbOf(song.videoId)}" alt="${esc(song.title)}" loading="lazy">
         <span class="play-ico">▶</span>
         ${song.duration ? `<span class="dur">${esc(song.duration)}</span>` : ''}
-        <button class="fav ${fav ? 'on' : ''}" title="Minha lista" aria-label="Favoritar">❤</button>
+        <button class="fav ${isFav ? 'on' : ''}" title="Minha lista" aria-label="Favoritar">❤</button>
       </div>
       <div class="card-title">${esc(song.title)}</div>
     </article>`;
 }
 
+async function loadHome() {
+  try {
+    const results = await Promise.all(
+      CAT_ROWS.map((row) =>
+        api(`/api/songs?category=${encodeURIComponent(row.key)}&limit=24`)
+          .then((d) => ({ row, songs: d.songs }))
+          .catch(() => ({ row, songs: [] }))
+      )
+    );
+    homeRows = results.filter((r) => r.songs.length);
+    for (const r of homeRows) remember(r.songs);
+    renderRows();
+  } catch {
+    $('#rows').innerHTML = `<div class="empty-state"><span class="big">😵</span>Não foi carregar o catálogo.</div>`;
+  }
+}
+
 function renderRows() {
   const box = $('#rows');
-  const byCat = {};
-  for (const s of catalog) (byCat[s.category] = byCat[s.category] || []).push(s);
-
   let html = '';
-  for (const row of CAT_ROWS) {
-    const songs = byCat[row.key] || [];
-    if (!songs.length) continue;
+  for (const { row, songs } of homeRows) {
     html += `
       <section class="row-section">
         <h2>${row.label} <span class="count">${songs.length}</span></h2>
-        <div class="grid">${songs.slice(0, 24).map(cardHtml).join('')}</div>
+        <div class="grid">${songs.map(cardHtml).join('')}</div>
       </section>`;
   }
 
-  // Minha lista
-  const favs = (st && st.favorites || [])
-    .map((f) => catalog.find((s) => s.videoId === f.videoId))
-    .filter(Boolean);
+  const favs = ((st && st.favorites) || []).map((f) => ({
+    videoId: f.videoId,
+    title: f.title,
+    duration: '',
+  }));
   if (favs.length) {
     html += `
       <section class="row-section">
         <h2>❤️ Minha lista <span class="count">${favs.length}</span></h2>
-        <div class="grid">${favs.slice(0, 24).map(cardHtml).join('')}</div>
+        <div class="grid">${favs.map(cardHtml).join('')}</div>
       </section>`;
   }
 
   box.innerHTML = html || `<div class="empty-state"><span class="big">🎶</span>Carregando catálogo…</div>`;
 }
 
-async function loadCatalog() {
-  try {
-    const data = await api('/api/songs?limit=800');
-    catalog = data.songs;
-    renderRows();
-    const c = st && st.catalog ? st.catalog : null;
-    $('#footer-catalog').textContent = c
-      ? `${c.count} músicas · sincronizado ${c.syncedAt ? new Date(c.syncedAt).toLocaleDateString('pt-BR') : '—'}`
-      : '';
-  } catch {
-    $('#rows').innerHTML = `<div class="empty-state"><span class="big">😵</span>Não foi carregar o catálogo.</div>`;
-  }
-}
+// ---------------------------------------------------------------- busca (servidor)
 
-function renderSearch() {
-  const q = norm($('#search').value.trim());
+let searchTimer = null;
+
+async function doSearch() {
+  const q = lastSearch;
   const section = $('#search-section');
   if (!q) {
     section.hidden = true;
     return;
   }
-  const hits = catalog.filter((s) => norm(s.title).includes(q)).slice(0, 60);
-  section.hidden = false;
-  $('#search-count').textContent = `(${hits.length})`;
-  $('#search-grid').innerHTML = hits.length
-    ? hits.map(cardHtml).join('')
-    : `<div class="empty-state"><span class="big">🔎</span>Nada encontrado para “${esc($('#search').value)}”.</div>`;
+  try {
+    const d = await api(`/api/songs?q=${encodeURIComponent(q)}&limit=40`);
+    if (q !== lastSearch) return; // resposta velha
+    remember(d.songs);
+    section.hidden = false;
+    $('#search-count').textContent = `(${d.count})`;
+    $('#search-grid').innerHTML = d.songs.length
+      ? d.songs.map(cardHtml).join('')
+      : `<div class="empty-state"><span class="big">🔎</span>Nada encontrado para “${esc(q)}”.</div>`;
+  } catch { /* tenta de novo no próximo input */ }
 }
 
 // ---------------------------------------------------------------- modais
@@ -222,13 +229,19 @@ function openQr() {
 }
 
 // ---- adicionar / cantar ----
-let addSelected = null; // {videoId, title, duration}
+let addSelected = null;
 
-function openAdd(song) {
+async function openAdd(song) {
   addSelected = song || null;
   $('#add-singer').value = singerName();
   $('#add-search').value = '';
-  renderAddGrid(catalog.slice(0, 30));
+  try {
+    const d = await api('/api/songs?limit=30');
+    remember(d.songs);
+    renderAddGrid(d.songs);
+  } catch {
+    renderAddGrid([]);
+  }
   if (song) showAddSong(song);
   else $('#add-song').hidden = true;
   $('#add-actions').hidden = !song;
@@ -301,10 +314,15 @@ async function queueAdd() {
 
 // ---------------------------------------------------------------- surpreenda
 
-function surprise() {
-  if (!catalog.length) return toast('Catálogo vazio');
-  const song = catalog[Math.floor(Math.random() * catalog.length)];
-  openAdd(song);
+async function surprise() {
+  try {
+    const d = await api('/api/songs?random=1&limit=1');
+    if (!d.songs.length) return toast('Catálogo vazio');
+    remember(d.songs);
+    openAdd(d.songs[0]);
+  } catch (e) {
+    toast(e.message);
+  }
 }
 
 // ---------------------------------------------------------------- player
@@ -547,7 +565,7 @@ document.addEventListener('keydown', (e) => {
   if (typing && e.key !== 'Escape') return;
 
   const k = e.key.toLowerCase();
-  if (e.key === '/' ) { e.preventDefault(); $('#search').focus(); return; }
+  if (e.key === '/') { e.preventDefault(); $('#search').focus(); return; }
   if (k === 'a') { e.preventDefault(); openAdd(null); return; }
   if (k === 'q') { e.preventDefault(); toggleQueuePanel(); return; }
   if (k === 's') { e.preventDefault(); surprise(); return; }
@@ -587,10 +605,13 @@ function toggleFullscreen() {
 // ---------------------------------------------------------------- eventos
 
 function wire() {
-  // busca da vitrine
-  $('#search').addEventListener('input', renderSearch);
+  // busca da vitrine (servidor, com debounce)
+  $('#search').addEventListener('input', () => {
+    lastSearch = $('#search').value.trim();
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(doSearch, 180);
+  });
 
-  // botões do cabeçalho/hero
   $('#btn-surpreenda').onclick = surprise;
   $('#hero-surpreenda').onclick = surprise;
   $('#btn-qr').onclick = openQr;
@@ -608,7 +629,6 @@ function wire() {
     if (st && st.current) openPlayerFromState(st);
   };
 
-  // QR modal
   $('#qr-copy').onclick = async () => {
     try {
       await navigator.clipboard.writeText($('#qr-url').value);
@@ -616,15 +636,24 @@ function wire() {
     } catch { toast('Não foi possível copiar'); }
   };
 
-  // modal de adicionar
   $$('.modal-x[data-close]').forEach((b) => (b.onclick = closeModals));
   $$('.modal').forEach((m) =>
     m.addEventListener('click', (e) => { if (e.target === m) closeModals(); })
   );
+
+  let addTimer = null;
   $('#add-search').addEventListener('input', () => {
-    const q = norm($('#add-search').value.trim());
-    renderAddGrid(q ? catalog.filter((s) => norm(s.title).includes(q)) : catalog.slice(0, 30));
+    clearTimeout(addTimer);
+    addTimer = setTimeout(async () => {
+      const q = $('#add-search').value.trim();
+      try {
+        const d = await api(`/api/songs?q=${encodeURIComponent(q)}&limit=30`);
+        remember(d.songs);
+        renderAddGrid(q ? d.songs : d.songs.slice(0, 30));
+      } catch { /* ignora */ }
+    }, 180);
   });
+
   $('#btn-sing-now').onclick = singNow;
   $('#btn-queue-add').onclick = queueAdd;
 
@@ -637,16 +666,15 @@ function wire() {
       post('/api/favorites', { videoId: card.dataset.id })
         .then((r) => {
           st = r.state;
-          favBtn.classList.toggle('on', st.favorites.some((f) => f.videoId === card.dataset.id));
           renderRows();
-          if (!$('#search-section').hidden) renderSearch();
+          if (!$('#search-section').hidden) doSearch();
         })
         .catch((err) => toast(err.message));
       return;
     }
     const card = e.target.closest('.card');
     if (!card) return;
-    const song = catalog.find((s) => s.videoId === card.dataset.id);
+    const song = getSong(card.dataset.id);
     if (!song) return;
     if (card.closest('#add-grid')) { showAddSong(song); return; }
     openAdd(song);
@@ -667,7 +695,6 @@ function wire() {
   $('#sp-close').onclick = () => ($('#queue-panel').hidden = true);
   $('#player').addEventListener('mousemove', showBarTemporarily);
 
-  // ações da fila
   $('#queue-list').addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b) return;
@@ -678,10 +705,6 @@ function wire() {
   $('#btn-clear-queue').onclick = () => queueAction('/api/queue/clear', null, 'Fila limpa 🧹');
   $('#one-per').onchange = (e) =>
     queueAction('/api/settings', { onePerPerson: e.target.checked });
-
-  $('#search').addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') e.preventDefault();
-  });
 }
 
 // ---------------------------------------------------------------- boot
@@ -691,18 +714,8 @@ async function boot() {
   showLocalWarning();
   ensurePlayer();
   await refreshState();
-  await loadCatalog();
-  renderRows();
-
+  await loadHome();
   setInterval(refreshState, 2500);
-
-  // aviso de sincronização (status discreto no rodapé)
-  try {
-    const s = await api('/api/sync');
-    if (s.lastError && !s.last) {
-      $('#footer-catalog').textContent = 'catálogo local (sincronização indisponível agora)';
-    }
-  } catch { /* ok */ }
 }
 
 document.addEventListener('DOMContentLoaded', boot);

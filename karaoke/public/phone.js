@@ -14,7 +14,6 @@ const esc = (s) =>
 const thumbOf = (id) => `https://i.ytimg.com/vi/${id}/mqdefault.jpg`;
 
 let st = null;
-let catalog = [];
 let toastTimer = null;
 
 function toast(msg) {
@@ -130,7 +129,6 @@ function render() {
   $('#favs-empty').hidden = st.favorites.length > 0;
   fl.innerHTML = st.favorites
     .map((f) => {
-      const song = catalog.find((s) => s.videoId === f.videoId);
       return `
       <div class="song-row" data-id="${esc(f.videoId)}">
         <img src="${thumbOf(f.videoId)}" alt="" loading="lazy">
@@ -147,11 +145,10 @@ function render() {
 
 // ---------------------------------------------------------------- pedir
 
-async function loadCatalog() {
+async function loadInitial() {
   try {
-    const data = await api('/api/songs?limit=800');
-    catalog = data.songs;
-    renderResults(catalog.slice(0, 20));
+    const data = await api('/api/songs?limit=20');
+    renderResults(data.songs);
   } catch { /* fica vazio */ }
 }
 
@@ -241,10 +238,13 @@ function wire() {
   let t = null;
   $('#q').addEventListener('input', () => {
     clearTimeout(t);
-    t = setTimeout(() => {
-      const q = norm($('#q').value.trim());
-      renderResults(q ? catalog.filter((s) => norm(s.title).includes(q)) : catalog.slice(0, 20));
-    }, 150);
+    t = setTimeout(async () => {
+      const q = $('#q').value.trim();
+      try {
+        const d = await api(`/api/songs?q=${encodeURIComponent(q)}&limit=30`);
+        renderResults(d.songs);
+      } catch { /* tenta de novo no próximo input */ }
+    }, 200);
   });
 
   // pedir (delegação)
@@ -284,7 +284,7 @@ async function boot() {
   wire();
   showLocalWarning();
   await refreshState();
-  await loadCatalog();
+  await loadInitial();
   setInterval(refreshState, 2500);
 }
 

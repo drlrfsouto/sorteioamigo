@@ -218,10 +218,19 @@ async function handleApi(req, res, pathname, url) {
   if (req.method === 'GET' && pathname === '/api/songs') {
     const q = normalize(url.searchParams.get('q') || '');
     const cat = url.searchParams.get('category') || '';
+    const videoId = clean(url.searchParams.get('videoId') || '', 20);
     const limit = Math.min(Number(url.searchParams.get('limit')) || 400, 800);
     let songs = catalog.songs || [];
-    if (cat) songs = songs.filter((s) => s.category === cat);
-    if (q) songs = songs.filter((s) => normalize(s.title).includes(q));
+    if (videoId) {
+      songs = songs.filter((s) => s.videoId === videoId);
+    } else {
+      if (cat) songs = songs.filter((s) => s.category === cat);
+      if (q) songs = songs.filter((s) => normalize(s.title).includes(q));
+    }
+    if (url.searchParams.get('random') === '1' && songs.length) {
+      const pick = songs[Math.floor(Math.random() * songs.length)];
+      return json(res, 200, { count: 1, songs: [pick] });
+    }
     return json(res, 200, { count: songs.length, songs: songs.slice(0, limit) });
   }
 
