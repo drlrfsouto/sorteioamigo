@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Karaokê da Família: catálogo de karaoke, fila pelo celular com QR code e nota da plateia.">
+<title>Karaokê da Família 🎤</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%A4%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<div class="bg-glow" aria-hidden="true"></div>
+
+<header class="topbar">
+  <a class="logo" href="/">🎤 <span>Karaokê <b>da Família</b></span></a>
+  <div class="search-wrap">
+    <input type="search" id="search" placeholder="Buscar música ou artista…  ( / )" autocomplete="off" aria-label="Buscar">
+  </div>
+  <div class="top-actions">
+    <button class="btn ghost" id="btn-surpreenda" title="Sortear uma música (S)">🎲 <span class="lbl">Surpreenda</span></button>
+    <button class="btn ghost" id="btn-qr" title="Fila no celular">📱 <span class="lbl">Fila no celular</span></button>
+    <button class="btn primary" id="btn-add" title="Adicionar música (A)">➕ <span class="lbl">Adicionar</span> <kbd>A</kbd></button>
+  </div>
+</header>
+
+<div id="local-warning" class="warn-local" hidden></div>
+
+<main id="home" class="home">
+  <section class="hero">
+    <div class="hero-copy">
+      <span class="badge">● no ar · palco da sala</span>
+      <h1>Sua sala vira <em>palco</em>.</h1>
+      <p class="lead">Escolha a música, abra o QR para a fila e deixe a
+      <strong>plateia votar</strong> no celular no fim de cada canto.</p>
+      <div class="hero-actions">
+        <button class="btn primary big" id="hero-start" hidden>▶ Tocar a fila</button>
+        <button class="btn primary big" id="hero-surpreenda">🎲 Me surpreenda</button>
+        <button class="btn ghost big" id="hero-qr">📱 Abrir fila no celular</button>
+      </div>
+      <div id="now-mini" class="now-mini" hidden>
+        <div class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        <span id="now-mini-text"></span>
+        <button class="btn small primary" id="now-mini-open">Abrir palco</button>
+      </div>
+    </div>
+    <div class="hero-art">
+      <img src="/img/hero.png" alt="Microfone de palco em neon" width="520" height="520">
+    </div>
+  </section>
+
+  <section class="row-section" id="search-section" hidden>
+    <h2>🔍 Resultados <span class="count" id="search-count"></span></h2>
+    <div class="grid" id="search-grid"></div>
+  </section>
+
+  <div id="rows"></div>
+</main>
+
+<footer class="site-footer">
+  <p>🎤 Karaokê da Família · Catálogo: <a href="https://www.tvkaraoke.com.br/" target="_blank" rel="noopener">TVKaraoke</a>
+  · Vídeos hospedados no YouTube · <span id="footer-catalog"></span></p>
+  <p class="hints">Atalhos: <kbd>Espaço</kbd> pausa · <kbd>N</kbd> próxima · <kbd>F</kbd> tela cheia ·
+  <kbd>A</kbd> adicionar · <kbd>Q</kbd> fila · <kbd>R</kbd> reiniciar · <kbd>S</kbd> surpreenda</p>
+</footer>
+
+<!-- ============================ PALCO / PLAYER ============================ -->
+<div id="player" class="player" hidden>
+  <div class="player-video" id="player-video"></div>
+
+  <div class="player-bar" id="player-bar">
+    <div class="now">
+      <div class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <div class="now-info">
+        <div class="now-title" id="now-title">—</div>
+        <div class="now-singer" id="now-singer">—</div>
+      </div>
+    </div>
+    <div class="player-controls">
+      <button id="btn-restart" title="Reiniciar (R)">⟲</button>
+      <button id="btn-pause" title="Pausa (Espaço)">⏯</button>
+      <button id="btn-next" title="Próxima (N)">⏭</button>
+      <button id="btn-queue-panel" title="Fila (Q)">📋 <span id="queue-count">0</span></button>
+      <button id="btn-full" title="Tela cheia (F)">⛶</button>
+      <button id="btn-exit" title="Voltar à vitrine">✕</button>
+    </div>
+  </div>
+
+  <aside id="queue-panel" class="side-panel" hidden>
+    <div class="sp-head">
+      <h2>📋 Fila</h2>
+      <button class="sp-close" id="sp-close" aria-label="Fechar">✕</button>
+    </div>
+    <label class="sp-setting">
+      <input type="checkbox" id="one-per">
+      <span>Uma música por pessoa</span>
+    </label>
+    <ul id="queue-list" class="queue-list"></ul>
+    <div class="sp-empty" id="queue-empty" hidden>
+      Fila vazia — peça pelo celular 📱<br>
+      <button class="btn ghost small" id="btn-show-qr">Ver QR code</button>
+    </div>
+    <button class="btn ghost small danger" id="btn-clear-queue">🧹 Limpar fila</button>
+  </aside>
+
+  <div id="score-screen" class="score-screen" hidden>
+    <div class="score-card">
+      <div class="score-emoji">🥁</div>
+      <div class="score-label">Nota da plateia</div>
+      <div class="score-number" id="score-number">0</div>
+      <div class="score-meta" id="score-meta">0 voto(s)</div>
+      <div class="score-hint">📱 Quem escaneou o QR está votando agora…</div>
+      <div class="score-countdown" id="score-countdown"></div>
+      <div class="confetti" id="confetti" aria-hidden="true"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================ MODAL: QR ============================ -->
+<div id="modal-qr" class="modal" hidden>
+  <div class="modal-card">
+    <button class="modal-x" data-close>✕</button>
+    <h2>📱 Fila no celular</h2>
+    <p class="muted">Escaneie com a câmera: cada convidado busca e pede a
+    música pelo próprio celular, sem instalar nada.</p>
+    <div class="qr-box"><img id="qr-img" alt="QR code da fila"></div>
+    <div class="copy-row">
+      <input type="text" id="qr-url" readonly>
+      <button class="btn ghost" id="qr-copy">Copiar</button>
+    </div>
+    <p class="muted small">Dica: deixe esta tela aberta na TV 📺</p>
+  </div>
+</div>
+
+<!-- ============================ MODAL: CANTAR / ADICIONAR ============================ -->
+<div id="modal-add" class="modal" hidden>
+  <div class="modal-card wide">
+    <button class="modal-x" data-close>✕</button>
+    <h2 id="add-title">➕ Adicionar música</h2>
+
+    <label class="field">
+      <span>Quem vai cantar?</span>
+      <input type="text" id="add-singer" placeholder="Ex.: Ana" maxlength="60" autocomplete="off">
+    </label>
+
+    <label class="field" id="add-search-field">
+      <span>Música</span>
+      <input type="search" id="add-search" placeholder="Buscar…" autocomplete="off">
+    </label>
+
+    <div id="add-song" class="add-song" hidden>
+      <img id="add-song-thumb" alt="">
+      <div>
+        <div class="add-song-title" id="add-song-title"></div>
+        <div class="muted" id="add-song-dur"></div>
+      </div>
+    </div>
+
+    <div class="grid compact" id="add-grid"></div>
+
+    <div class="modal-actions" id="add-actions" hidden>
+      <button class="btn primary big" id="btn-sing-now">🎤 Cantar agora</button>
+      <button class="btn ghost big" id="btn-queue-add">➕ Pôr na fila</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+
+<script src="/app.js" defer></script>
+</body>
+</html>

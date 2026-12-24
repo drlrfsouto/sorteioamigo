@@ -1,0 +1,506 @@
+'use strict';
+
+/**
+ * Karaokê da Família — servidor (sem dependência de banco)
+ *
+ * - Serve o app da TV/PC e a página do celular (/f)
+ * - Fila compartilhada, favoritos e nota da plateia (polling simples)
+ * - Catálogo: sincroniza com tvkaraoke.com.br (metadados + IDs do YouTube)
+ * - QR code da fila para os convidados pedirem pelo celular
+ */
+
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const QRCode = require('qrcode');
+const { syncCatalog } = require('./sync');
+
+const PORT = Number(process.env.PORT || 3001);
+const ROOT = __dirname;
+const PUBLIC = path.join(ROOT, 'public');
+const DATA = path.join(ROOT, 'data');
+const CATALOG_FILE = path.join(DATA, 'catalog.json');
+const STATE_FILE = path.join(DATA, 'state.json');
+const SEED_FILE = path.join(ROOT, 'seed.json');
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.svg': 'image/svg+xml',
+  '.ico': 'image/x-icon',
+  '.woff2': 'font/woff2',
+};
+
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self' https://www.youtube.com https://www.s-ytimg.com https://www.google.com",
+  "style-src 'self' https://fonts.googleapis.com",
+  "font-src https://fonts.gstatic.com",
+  "img-src 'self' data: https://i.ytimg.com https://img.youtube.com",
+  "frame-src https://www.youtube.com https://www.youtube-nocookie.com",
+  "connect-src 'self'",
+  "base-uri 'self'",
+  "form-action 'self'",
+].join('; ');
+
+// ---------------------------------------------------------------- storage
+
+function loadJson(file) {
+  try {
+    return JSON.parse(fs.readFileSync(file, 'utf8'));
+  } catch {
+    return null;
+  }
+}
+
+function saveJson(file, obj) {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const tmp = file + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(obj, null, 2));
+  fs.renameSync(tmp, file);
+}
+
+function makeQid() {
+  return 'q' + Math.random().toString(36).slice(2, 10);
+}
+
+let catalog = loadJson(CATALOG_FILE) || loadJson(SEED_FILE) || { songs: [], source: 'vazio', syncedAt: null };
+
+const defaultState = () => ({
+  current: null, // {qid, videoId, title, singer, startedAt, endedAt}
+  queue: [], // [{qid, videoId, title, singer, addedAt}]
+  votes: [], // [{voter, value}] — rodada atual (só com endedAt)
+  favorites: [], // [{videoId, title}]
+  settings: { onePerPerson: false },
+  lastRound: null, // {title, singer, avg, count, at}
+});
+
+let state = loadJson(STATE_FILE) || defaultState();
+// saneamento básico ao carregar arquivo antigo
+state.current = state.current || null;
+state.queue = Array.isArray(state.queue) ? state.queue : [];
+state.votes = Array.isArray(state.votes) ? state.votes : [];
+state.favorites = Array.isArray(state.favorites) ? state.favorites : [];
+state.settings = Object.assign({ onePerPerson: false }, state.settings || {});
+
+function persist() {
+  saveJson(STATE_FILE, state);
+}
+
+const normalize = (s) =>
+  String(s || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+
+const clean = (s, max = 80) => String(s || '').trim().replace(/\s+/g, ' ').slice(0, max);
+
+function findSong(videoId) {
+  return (catalog.songs || []).find((s) => s.videoId === videoId) || null;
+}
+
+function votesSummary() {
+  if (!state.current || !state.current.endedAt || !state.votes.length) {
+    return { count: 0, avg: 0, open: Boolean(state.current && state.current.endedAt) };
+  }
+  const sum = state.votes.reduce((a, v) => a + v.value, 0);
+  return {
+    count: state.votes.length,
+    avg: Math.round(sum / state.votes.length),
+    open: true,
+  };
+}
+
+function publicState() {
+  return {
+    current: state.current,
+    queue: state.queue,
+    votes: votesSummary(),
+    myVotes: state.votes.map((v) => v.voter), // ids que já votaram (sem o valor individual na TV)
+    favorites: state.favorites,
+    settings: state.settings,
+    lastRound: state.lastRound,
+    catalog: {
+      count: (catalog.songs || []).length,
+      source: catalog.source || '?',
+      syncedAt: catalog.syncedAt || null,
+    },
+  };
+}
+
+// ---------------------------------------------------------------- sync
+
+const syncStatus = { running: false, last: null, lastError: null, lastTriedAt: null };
+
+async function runSync() {
+  if (syncStatus.running) return false;
+  syncStatus.running = true;
+  syncStatus.lastTriedAt = new Date().toISOString();
+  try {
+    const cat = await syncCatalog((m) => console.log(m));
+    saveJson(CATALOG_FILE, cat);
+    catalog = cat;
+    syncStatus.last = {
+      at: cat.syncedAt,
+      count: cat.songs.length,
+      pagesOk: cat.pagesOk,
+      pagesFail: cat.pagesFail,
+    };
+    syncStatus.lastError = null;
+    console.log(`[sync] catálogo atualizado: ${cat.songs.length} músicas`);
+  } catch (err) {
+    syncStatus.lastError = String((err && err.message) || err);
+    console.log(`[sync] falhou (segue o catálogo atual): ${syncStatus.lastError}`);
+  } finally {
+    syncStatus.running = false;
+  }
+  return true;
+}
+
+function maybeSyncAtStartup() {
+  const syncedAt = catalog.syncedAt ? Date.parse(catalog.syncedAt) : 0;
+  const stale = Date.now() - syncedAt > 24 * 3600 * 1000;
+  if (!catalog.syncedAt || stale) {
+    setTimeout(() => runSync(), 4000); // não bloqueia a subida
+  }
+}
+setInterval(() => runSync(), 12 * 3600 * 1000);
+
+// ---------------------------------------------------------------- http utils
+
+function json(res, status, payload) {
+  const body = JSON.stringify(payload);
+  res.writeHead(status, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Content-Length': Buffer.byteLength(body),
+    'Cache-Control': 'no-store',
+    'X-Content-Type-Options': 'nosniff',
+  });
+  res.end(body);
+}
+
+function readJson(req) {
+  return new Promise((resolve) => {
+    let size = 0;
+    const chunks = [];
+    req.on('data', (c) => {
+      size += c.length;
+      if (size > 64 * 1024) {
+        req.destroy();
+        resolve(null);
+        return;
+      }
+      chunks.push(c);
+    });
+    req.on('end', () => {
+      try {
+        resolve(JSON.parse(Buffer.concat(chunks).toString('utf8')));
+      } catch {
+        resolve(null);
+      }
+    });
+    req.on('error', () => resolve(null));
+  });
+}
+
+// ---------------------------------------------------------------- API
+
+async function handleApi(req, res, pathname, url) {
+  // ---- leitura
+  if (req.method === 'GET' && pathname === '/api/state') {
+    return json(res, 200, publicState());
+  }
+
+  if (req.method === 'GET' && pathname === '/api/songs') {
+    const q = normalize(url.searchParams.get('q') || '');
+    const cat = url.searchParams.get('category') || '';
+    const limit = Math.min(Number(url.searchParams.get('limit')) || 400, 800);
+    let songs = catalog.songs || [];
+    if (cat) songs = songs.filter((s) => s.category === cat);
+    if (q) songs = songs.filter((s) => normalize(s.title).includes(q));
+    return json(res, 200, { count: songs.length, songs: songs.slice(0, limit) });
+  }
+
+  if (req.method === 'GET' && pathname === '/api/sync') {
+    return json(res, 200, { ...syncStatus, catalog: publicState().catalog });
+  }
+
+  if (req.method === 'GET' && pathname === '/api/qr') {
+    const target = url.searchParams.get('url') || '';
+    if (!/^https?:\/\/[^/]+\/f\/?(\?.*)?$/.test(target)) {
+      return json(res, 400, { error: 'URL inválida (esperado o endereço da página /f).' });
+    }
+    try {
+      const svg = await QRCode.toString(target, {
+        type: 'svg',
+        margin: 1,
+        width: 320,
+        color: { dark: '#0b0b12', light: '#ffffff' },
+      });
+      res.writeHead(200, {
+        'Content-Type': 'image/svg+xml; charset=utf-8',
+        'Cache-Control': 'no-store',
+        'X-Content-Type-Options': 'nosniff',
+      });
+      return res.end(svg);
+    } catch (e) {
+      return json(res, 500, { error: 'Não foi possível gerar o QR.' });
+    }
+  }
+
+  // ---- síncrono do catálogo
+  if (req.method === 'POST' && pathname === '/api/sync') {
+    if (syncStatus.running) return json(res, 409, { error: 'Sincronização já em andamento.' });
+    runSync(); // em background
+    return json(res, 202, { started: true });
+  }
+
+  // ---- fila
+  if (req.method === 'POST' && pathname === '/api/queue') {
+    const body = (await readJson(req)) || {};
+    const videoId = clean(body.videoId, 20);
+    const singer = clean(body.singer, 60);
+    const song = findSong(videoId);
+    if (!song) return json(res, 404, { error: 'Música fora do catálogo.' });
+    if (!singer) return json(res, 400, { error: 'Diga quem vai cantar.' });
+    if (state.queue.length >= 60) return json(res, 409, { error: 'Fila cheia (máx. 60).' });
+    if (
+      state.settings.onePerPerson &&
+      state.queue.some((q) => normalize(q.singer) === normalize(singer))
+    ) {
+      return json(res, 409, {
+        error: `${singer} já tem uma música na fila (modo "uma música por pessoa").`,
+      });
+    }
+    const item = {
+      qid: makeQid(),
+      videoId,
+      title: song.title,
+      singer,
+      addedAt: new Date().toISOString(),
+    };
+    state.queue.push(item);
+    persist();
+    return json(res, 200, { ok: true, item, state: publicState() });
+  }
+
+  if (req.method === 'DELETE' && pathname.startsWith('/api/queue/')) {
+    const qid = pathname.slice('/api/queue/'.length);
+    const i = state.queue.findIndex((q) => q.qid === qid);
+    if (i >= 0) state.queue.splice(i, 1);
+    persist();
+    return json(res, 200, { ok: true, state: publicState() });
+  }
+
+  if (req.method === 'POST' && pathname === '/api/queue/move') {
+    const body = (await readJson(req)) || {};
+    const i = state.queue.findIndex((q) => q.qid === body.qid);
+    if (i < 0) return json(res, 404, { error: 'Item não encontrado.' });
+    const j = body.dir === 'up' ? i - 1 : i + 1;
+    if (j < 0 || j >= state.queue.length) return json(res, 200, { ok: true, state: publicState() });
+    [state.queue[i], state.queue[j]] = [state.queue[j], state.queue[i]];
+    persist();
+    return json(res, 200, { ok: true, state: publicState() });
+  }
+
+  if (req.method === 'POST' && pathname === '/api/queue/clear') {
+    state.queue = [];
+    persist();
+    return json(res, 200, { ok: true, state: publicState() });
+  }
+
+  // ---- tocar / próxima / fim
+  if (req.method === 'POST' && pathname === '/api/play') {
+    const body = (await readJson(req)) || {};
+    let song = null;
+    let singer = clean(body.singer, 60);
+    if (body.qid) {
+      const i = state.queue.findIndex((q) => q.qid === body.qid);
+      if (i < 0) return json(res, 404, { error: 'Item não está na fila.' });
+      song = state.queue[i];
+      singer = song.singer;
+      state.queue.splice(i, 1);
+    } else if (body.videoId) {
+      const found = findSong(clean(body.videoId, 20));
+      if (!found) return json(res, 404, { error: 'Música fora do catálogo.' });
+      if (!singer) singer = 'Cantor(a)';
+      song = { videoId: found.videoId, title: found.title, qid: null };
+    }
+    if (!song) return json(res, 400, { error: 'Nada para tocar.' });
+    state.current = {
+      qid: makeQid(),
+      videoId: song.videoId,
+      title: song.title,
+      singer,
+      startedAt: new Date().toISOString(),
+      endedAt: null,
+    };
+    state.votes = [];
+    persist();
+    return json(res, 200, { ok: true, state: publicState() });
+  }
+
+  if (req.method === 'POST' && pathname === '/api/song-ended') {
+    if (!state.current) return json(res, 409, { error: 'Nada tocando.' });
+    if (!state.current.endedAt) {
+      state.current.endedAt = new Date().toISOString();
+      persist();
+    }
+    return json(res, 200, { ok: true, state: publicState() });
+  }
+
+  if (req.method === 'POST' && pathname === '/api/next') {
+    const body = (await readJson(req)) || {};
+    // Proteção contra duas TVs avançarem duas vezes a mesma rodada.
+    if (body.fromQid && (!state.current || state.current.qid !== body.fromQid)) {
+      return json(res, 409, { error: 'Já avançou.', state: publicState() });
+    }
+    if (state.current && state.current.endedAt && state.votes.length) {
+      const sum = state.votes.reduce((a, v) => a + v.value, 0);
+      state.lastRound = {
+        title: state.current.title,
+        singer: state.current.singer,
+        avg: Math.round(sum / state.votes.length),
+        count: state.votes.length,
+        at: new Date().toISOString(),
+      };
+    }
+    const next = state.queue.shift() || null;
+    state.current = next
+      ? {
+          qid: makeQid(),
+          videoId: next.videoId,
+          title: next.title,
+          singer: next.singer,
+          startedAt: new Date().toISOString(),
+          endedAt: null,
+        }
+      : null;
+    state.votes = [];
+    persist();
+    return json(res, 200, { ok: true, state: publicState() });
+  }
+
+  // ---- nota da plateia
+  if (req.method === 'POST' && pathname === '/api/vote') {
+    const body = (await readJson(req)) || {};
+    const voter = clean(body.voter, 40);
+    const value = Math.max(0, Math.min(100, Math.round(Number(body.value))));
+    if (!state.current || !state.current.endedAt) {
+      return json(res, 409, { error: 'A votação ainda não abriu.' });
+    }
+    if (!voter) return json(res, 400, { error: 'Identificação ausente.' });
+    if (!Number.isFinite(value)) return json(res, 400, { error: 'Nota inválida.' });
+    const existing = state.votes.find((v) => v.voter === voter);
+    if (existing) existing.value = value;
+    else state.votes.push({ voter, value });
+    persist();
+    return json(res, 200, { ok: true, votes: votesSummary(), state: publicState() });
+  }
+
+  // ---- favoritos
+  if (req.method === 'POST' && pathname === '/api/favorites') {
+    const body = (await readJson(req)) || {};
+    const videoId = clean(body.videoId, 20);
+    const song = findSong(videoId);
+    if (!song) return json(res, 404, { error: 'Música fora do catálogo.' });
+    const i = state.favorites.findIndex((f) => f.videoId === videoId);
+    let added;
+    if (i >= 0) {
+      state.favorites.splice(i, 1);
+      added = false;
+    } else {
+      state.favorites.push({ videoId, title: song.title });
+      added = true;
+    }
+    persist();
+    return json(res, 200, { ok: true, added, state: publicState() });
+  }
+
+  // ---- ajustes
+  if (req.method === 'POST' && pathname === '/api/settings') {
+    const body = (await readJson(req)) || {};
+    if (typeof body.onePerPerson === 'boolean') state.settings.onePerPerson = body.onePerPerson;
+    persist();
+    return json(res, 200, { ok: true, state: publicState() });
+  }
+
+  return json(res, 404, { error: 'Rota não encontrada.' });
+}
+
+// ---------------------------------------------------------------- estáticos
+
+function serveFile(res, filePath) {
+  fs.readFile(filePath, (err, data) => {
+    if (err) {
+      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('Não encontrado.');
+      return;
+    }
+    const ext = path.extname(filePath).toLowerCase();
+    const headers = {
+      'Content-Type': MIME[ext] || 'application/octet-stream',
+      'Cache-Control': ext === '.html' ? 'no-store' : 'public, max-age=3600',
+      'X-Content-Type-Options': 'nosniff',
+    };
+    if (ext === '.html') headers['Content-Security-Policy'] = CSP;
+    res.writeHead(200, headers);
+    res.end(data);
+  });
+}
+
+function serveHtml(res, name) {
+  fs.readFile(path.join(PUBLIC, name), (err, data) => {
+    if (err) {
+      res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('Erro interno.');
+      return;
+    }
+    res.writeHead(200, {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+      'Content-Security-Policy': CSP,
+    });
+    res.end(data);
+  });
+}
+
+// ---------------------------------------------------------------- servidor
+
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url, 'http://localhost');
+  const pathname = decodeURIComponent(url.pathname);
+
+  try {
+    if (pathname.startsWith('/api/')) {
+      return await handleApi(req, res, pathname, url);
+    }
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
+      return json(res, 405, { error: 'Método não permitido.' });
+    }
+
+    if (pathname === '/' || pathname === '/index.html') return serveHtml(res, 'index.html');
+    if (pathname === '/f' || pathname === '/f/') return serveHtml(res, 'phone.html');
+
+    const safe = path.normalize(pathname).replace(/^(\.\.[/\\])+/, '');
+    const filePath = path.join(PUBLIC, safe);
+    if (safe !== '.' && filePath.startsWith(PUBLIC) && path.extname(safe)) {
+      return serveFile(res, filePath);
+    }
+    return serveHtml(res, 'index.html');
+  } catch (err) {
+    console.error('[erro]', err);
+    return json(res, 500, { error: 'Erro interno do servidor.' });
+  }
+});
+
+server.listen(PORT, '0.0.0.0', () => {
+  console.log(`Karaokê da Família rodando em http://0.0.0.0:${PORT}`);
+  console.log(`Catálogo: ${(catalog.songs || []).length} músicas (${catalog.source || '?'})`);
+  maybeSyncAtStartup();
+});

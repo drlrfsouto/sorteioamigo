@@ -26,6 +26,24 @@ node server.js        # ou: npm start
 - Porta: `PORT` (padrão 3000)
 - Dados: `data/draws.json` (resultados nunca saem do servidor)
 
+## 🎤 Karaokê da Família
+
+O repositório também contém um **karaokê** completo (`karaoke/`):
+
+- Catálogo sincronizado com tvkaraoke.com.br (vídeos via embed do YouTube)
+- Visual tipo streaming na TV: busca, favoritos, 🎲 Me surpreenda
+- **Fila ao vivo com QR code** — os convidados pedem pelo celular
+- **Nota da plateia** no celular com animação na TV
+- Atalhos: `Espaço`, `N`, `F`, `A`, `Q`, `R`, `S`
+
+```bash
+node karaoke/server.js   # porta 3001 (ou PORT=3001)
+```
+
+Deploy no ZimaOS (não mexe no sorteio): guia
+**[docs/DEPLOY_KARAOKE.md](docs/DEPLOY_KARAOKE.md)** — importe o
+`docker-compose.karaoke.yml` como um app novo.
+
 ## Publicar (servidor caseiro ZimaOS)
 
 O **GitHub Pages não serve para este site** (é estático e não roda o

@@ -1,0 +1,116 @@
+'use strict';
+/* Teste de ponta a ponta da API: node test-api.js [baseUrl] */
+
+const B = process.argv[2] || 'http://localhost:3001';
+let fails = 0;
+
+function ok(cond, label, extra) {
+  if (cond) console.log('  ✅ ' + label);
+  else {
+    fails++;
+    console.log('  ❌ ' + label + (extra !== undefined ? ' → ' + JSON.stringify(extra) : ''));
+  }
+}
+
+async function j(method, path, body) {
+  const res = await fetch(B + path, {
+    method,
+    headers: body ? { 'Content-Type': 'application/json' } : undefined,
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const data = await res.json().catch(() => ({}));
+  return { status: res.status, data };
+}
+
+async function main() {
+  console.log('— estáticos —');
+  for (const p of ['/', '/f', '/styles.css', '/app.js', '/phone.js', '/img/hero.png']) {
+    const r = await fetch(B + p);
+    ok(r.status === 200, `GET ${p} → ${r.status}`);
+  }
+
+  console.log('— estado/busca —');
+  let r = await j('GET', '/api/state');
+  ok(r.status === 200 && r.data.catalog.count >= 20, 'state com catálogo', r.data.catalog);
+  ok(Array.isArray(r.data.queue) && r.data.queue.length === 0, 'fila vazia no início');
+
+  r = await j('GET', '/api/songs?q=ana');
+  ok(r.status === 200 && r.data.count >= 1, `busca "ana" → ${r.data.count}`);
+
+  console.log('— fila —');
+  r = await j('POST', '/api/queue', { videoId: 'MFBceAZHjE8', singer: '' });
+  ok(r.status === 400, 'sem nome recusa', r.status);
+
+  r = await j('POST', '/api/queue', { videoId: 'FORA_DO_CATALOGO', singer: 'Ana' });
+  ok(r.status === 404, 'música inválida recusa', r.status);
+
+  r = await j('POST', '/api/queue', { videoId: 'MFBceAZHjE8', singer: 'Ana' });
+  ok(r.status === 200 && r.data.state.queue.length === 1, 'Ana pediu', r.data.item);
+
+  r = await j('POST', '/api/settings', { onePerPerson: true });
+  ok(r.status === 200 && r.data.state.settings.onePerPerson, 'modo uma-pessoa-por-vez ligado');
+
+  r = await j('POST', '/api/queue', { videoId: 'DEEq7kb7-Zw', singer: 'ana' });
+  ok(r.status === 409, 'mesma pessoa repetida recusa (caixa-insensitive)', r.status);
+
+  r = await j('POST', '/api/queue', { videoId: 'DEEq7kb7-Zw', singer: 'Bia' });
+  ok(r.status === 200 && r.data.state.queue.length === 2, 'Bia pediu', r.data.state.queue.map((q) => q.singer));
+
+  // ordem: subir/descer
+  const q1 = r.data.state.queue[1].qid;
+  r = await j('POST', '/api/queue/move', { qid: q1, dir: 'up' });
+  ok(r.data.state.queue[0].singer === 'Bia', 'mover para cima', r.data.state.queue.map((q) => q.singer));
+
+  console.log('— rodada: tocar → fim → votos → próxima —');
+  r = await j('POST', '/api/play', { qid: r.data.state.queue[0].qid });
+  ok(r.status === 200 && r.data.state.current && r.data.state.current.singer === 'Bia', 'tocando Bia', r.data.state.current);
+  const qid = r.data.state.current.qid;
+
+  r = await j('POST', '/api/song-ended');
+  ok(r.data.state.current.endedAt, 'música marcada como encerrada');
+
+  r = await j('POST', '/api/vote', { voter: 'v1', value: 92 });
+  ok(r.status === 200 && r.data.votes.avg === 92, 'voto v1', r.data.votes);
+  r = await j('POST', '/api/vote', { voter: 'v2', value: 80 });
+  ok(r.data.votes.count === 2 && r.data.votes.avg === 86, 'média 86', r.data.votes);
+  r = await j('POST', '/api/vote', { voter: 'v1', value: 70 });
+  ok(r.data.votes.count === 2 && r.data.votes.avg === 75, 'voto re-substituído (média 75)', r.data.votes);
+
+  r = await j('POST', '/api/next', { fromQid: qid });
+  ok(r.status === 200 && r.data.state.current && r.data.state.current.singer === 'Ana', 'avançou para Ana', r.data.state.current);
+  ok(r.data.state.lastRound && r.data.state.lastRound.avg === 75, 'lastRound guardado', r.data.state.lastRound);
+  ok(r.data.state.votes.count === 0 || r.data.votes === undefined, 'votos zerados na nova rodada');
+
+  r = await j('POST', '/api/next', { fromQid: qid });
+  ok(r.status === 409, 'fromQid antigo não avança de novo (duas TVs)', r.status);
+
+  r = await j('POST', '/api/song-ended');
+  r = await j('POST', '/api/next', { fromQid: r.data.state.current.qid });
+  ok(r.status === 200 && r.data.state.current === null, 'fim da fila → sem música', r.data.state.current);
+
+  console.log('— favoritos / QR / ajustes —');
+  r = await j('POST', '/api/favorites', { videoId: 'DEEq7kb7-Zw' });
+  ok(r.data.added === true, 'favoritou');
+  r = await j('POST', '/api/favorites', { videoId: 'DEEq7kb7-Zw' });
+  ok(r.data.added === false && r.data.state.favorites.length === 0, 'desfavoritou');
+
+  r = await fetch(B + '/api/qr?url=' + encodeURIComponent('https://x.trycloudflare.com/f'));
+  const svg = await r.text();
+  ok(r.status === 200 && svg.includes('<svg'), 'QR svg gerado');
+  r = await fetch(B + '/api/qr?url=' + encodeURIComponent('http://evil.com/x'));
+  ok(r.status === 400, 'QR de URL alheia recusado', r.status);
+
+  r = await j('GET', '/api/sync');
+  ok(r.status === 200 && typeof r.data.running === 'boolean', 'status do sync', { running: r.data.running, err: r.data.lastError });
+
+  r = await j('POST', '/api/queue/clear');
+  ok(r.data.state.queue.length === 0, 'limpar fila');
+
+  console.log(fails === 0 ? '\n🎉 TODOS OS TESTES PASSARAM' : `\n💥 ${fails} teste(s) falharam`);
+  process.exit(fails ? 1 : 0);
+}
+
+main().catch((e) => {
+  console.error('ERRO:', e);
+  process.exit(1);
+});

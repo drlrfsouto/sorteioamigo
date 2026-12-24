@@ -1,0 +1,31 @@
+services:
+  app:
+    image: ghcr.io/drlrfsouto/sorteioamigo:latest
+    container_name: karaoke-app
+    restart: unless-stopped
+    command: node karaoke/server.js
+    environment:
+      - PORT=3001
+    ports:
+      - "3001:3001"
+    volumes:
+      - karaoke_data:/app/karaoke/data
+    networks:
+      - karaoke
+
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    container_name: karaoke-tunnel
+    restart: unless-stopped
+    command: tunnel --url http://app:3001 --no-autoupdate
+    depends_on:
+      - app
+    networks:
+      - karaoke
+
+volumes:
+  karaoke_data:
+
+networks:
+  karaoke:
+    driver: bridge

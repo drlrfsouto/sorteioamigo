@@ -1,0 +1,96 @@
+# 🎤 Como colocar o Karaokê no ar (ZimaOS)
+
+O karaokê é um **app separado do sorteio** — mesmo repositório, containers
+próprios. **Instalar o karaokê NÃO mexe no sorteio** (nada é reiniciado,
+os links do amigo secreto continuam valendo).
+
+```
+Celular da família → QR code → endereço do túnel do karaokê → ZimaOS
+```
+
+## Passo 0 — pré-requisito
+
+O sorteio já está instalado e rodando (guia `DEPLOY_ZIMAOS.md`)? Ótimo.
+O karaokê usa a **mesma imagem** que já está no seu ZimaOS — se você
+instalou o sorteio hoje, provavelmente não precisa nem atualizar nada.
+
+> Imagem nova (com o karaokê) publicada automaticamente no GitHub a cada
+> alteração. Se o seu ZimaOS instalou o sorteio antes disso, rode uma
+> atualização **só depois do Natal** (ou agora, se o sorteio ainda não foi
+> enviado) — `docker compose pull && docker compose up -d` na pasta do
+> sorteio. **Nunca atualize depois de enviar os links do amigo secreto.**
+
+## Passo 1 — importar o compose do karaokê
+
+1. Copie o conteúdo de
+   [`docker-compose.karaoke.yml`](https://raw.githubusercontent.com/drlrfsouto/sorteioamigo/arena/1d82748e-sorteioamigo/docker-compose.karaoke.yml)
+2. No ZimaOS: **+ → Install a customized app → Import → Docker Compose**
+3. Cole, **Submit**.
+4. Na tela de configuração, aponte o volume **`karaoke_data`** para uma
+   pasta, ex.: `AppData/karaoke/data`.
+5. **Install**.
+
+## Passo 2 — pegar o endereço público
+
+1. Abra o container **`karaoke-tunnel`** → **Logs**.
+2. Procure a caixinha com o endereço:
+   `https://palavras.trycloudflare.com`
+3. **Guarde esse endereço** — é o site do karaokê (o QR code da festa).
+
+## Passo 3 — testar
+
+1. Com o celular nos **dados móveis**, abra o endereço do túnel.
+2. Na TV/notebook, abra o mesmo endereço (o QR aparece no botão
+   **📱 Fila no celular**).
+3. Escaneie o QR: a página **/f** abre no celular de todo mundo —
+   sem instalar nada.
+
+## Como funciona a noite
+
+| Onde | O que fazer |
+|---|---|
+| **TV** (navegador, tela grande) | Escolha músicas, gerencie a fila, tela cheia |
+| **Celular de cada convidado** | QR → busca → **Pedir** → vê a fila → **vota a nota** no fim |
+| **Quem organiza** | Pode usar a TV; ninguém vê “segredo” aqui — é karaokê 😄 |
+
+Recursos: busca, favoritos (❤), fila com “quem canta”, ordenar/remover,
+**uma música por pessoa** (opcional), 🎲 **Me surpreenda**, nota da plateia
+com animação e confete, atalhos de teclado
+(`Espaço`, `N`, `F`, `A`, `Q`, `R`, `S`).
+
+## Catálogo
+
+- No primeiro boot, o servidor tenta **sincronizar com tvkaraoke.com.br**
+  (home, top, novas e categorias). Isso roda **no seu ZimaOS**, de madrugada
+  e a cada 12h.
+- Se a sincronização falhar, o app usa o **catálogo local** (amostra) — e o
+  rodapé avisa.
+- Botão/endpoint manual: `POST /api/sync` (ou reinicie o container).
+- Guardamos apenas **título, link e ID do YouTube** — os vídeos tocam pelo
+  embed oficial do YouTube.
+
+## Regras de ouro (igual ao sorteio)
+
+1. **Não reinicie o túnel do karaokê depois de espalhar o QR** — o endereço
+   muda e o QR antigo para de abrir.
+2. Se mudar: pegue o endereço novo nos logs e **gere um QR novo** (a fila e
+   os favoritos continuam lá — tudo salvo no volume `karaoke_data`).
+3. Acessando por IP local, o site mostra um **aviso vermelho** — use sempre
+   o endereço do túnel para a festa.
+
+## Depois da festa
+
+```bash
+docker compose -p karaoke down -v
+```
+
+Ou pare/apague o app `karaoke` pela interface do ZimaOS. (O sorteio não é
+afetado.)
+
+## Alternativa: terminal
+
+```bash
+cd sorteioamigo
+docker compose -f docker-compose.karaoke.yml up -d
+docker logs -f karaoke-tunnel   # procure o endereço trycloudflare
+```

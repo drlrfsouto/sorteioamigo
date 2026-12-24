@@ -1,0 +1,13 @@
+{
+  "name": "karaoke-da-familia",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Karaokê caseiro: catálogo do TVKaraoke, fila com QR code e nota da plateia",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "qrcode": "^1.5.4"
+  }
+}

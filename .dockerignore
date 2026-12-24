@@ -1,7 +1,9 @@
 .git
 .github
 data
+karaoke/data
 node_modules
+**/node_modules
 docs
 *.md
 .dockerignore
