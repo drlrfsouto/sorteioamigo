@@ -76,27 +76,24 @@ function render() {
   // ---- badge da fila
   $('#fila-badge').textContent = st.queue.length ? `(${st.queue.length})` : '';
 
-  // ---- voto: o cartão fica SEMPRE visível, o convidado precisa saber onde vota
+  // ---- voto AO VIVO: abre enquanto a música toca, fecha no fim e mostra a nota
   const vote = $('#vote-card');
-  const canVote = Boolean(st.current && st.current.endedAt);
+  const live = Boolean(st.current && !st.current.endedAt);
+  const closed = Boolean(st.current && st.current.endedAt);
+  const canVote = live;
   vote.hidden = false;
   vote.classList.toggle('locked', !canVote);
+  vote.classList.toggle('closed', closed);
   $('#vote-range').disabled = !canVote;
   $('#vote-send').disabled = !canVote;
-  $('#vote-state').textContent = canVote
-    ? 'A votação está aberta — escolha a nota!'
-    : st.current
-      ? 'Abre quando a música terminar ⏳'
-      : 'Assim que alguém começar a cantar, a nota aparece aqui.';
-  if (!canVote) {
-    $('#vote-song').textContent = st.current
-      ? `${st.current.singer} está cantando “${st.current.title}”`
-      : 'Ninguém cantando agora';
-    $('#vote-thanks').hidden = true;
-    $('#vote-send').textContent = 'Aguardando o fim da música ⏳';
-  }
-  if (canVote) {
-    $('#vote-song').textContent = `${st.current.singer} cantou “${st.current.title}”`;
+
+  if (live) {
+    const v = st.votes || {};
+    const n = v.count || 0;
+    $('#vote-state').textContent = n
+      ? `🔴 votação ao vivo · ${n} voto(s) até agora`
+      : '🔴 votação ao vivo — dê sua nota agora!';
+    $('#vote-song').textContent = `${st.current.singer} canta “${st.current.title}”`;
     const myId = voterId();
     const already = st.myVotes && st.myVotes.includes(myId);
     const saved = Number(localStorage.getItem('karaoke:lastVote'));
@@ -108,6 +105,18 @@ function render() {
       $('#vote-thanks').hidden = true;
       $('#vote-send').textContent = 'Enviar minha nota ✨';
     }
+  } else if (closed) {
+    const v = st.votes || {};
+    const nota = v.count ? `⭐ ${v.avg}` : 'sem votos';
+    $('#vote-state').textContent = `✅ votação encerrada — ${nota}`;
+    $('#vote-song').textContent = `${st.current.singer} cantou “${st.current.title}”`;
+    $('#vote-thanks').hidden = true;
+    $('#vote-send').textContent = 'Votação encerrada';
+  } else {
+    $('#vote-state').textContent = 'assim que alguém começar a cantar, a votação abre aqui';
+    $('#vote-song').textContent = 'Ninguém cantando agora';
+    $('#vote-thanks').hidden = true;
+    $('#vote-send').textContent = 'Aguardando alguém cantar ⏳';
   }
 
   // ---- rodada anterior
@@ -287,7 +296,7 @@ function wire() {
       const value = Number($('#vote-range').value);
       localStorage.setItem('karaoke:lastVote', value);
       await post('/api/vote', { voter: voterId(), value });
-      toast('Nota enviada! ⭐');
+      toast('Nota enviada ao vivo! ⭐');
       refreshState();
     } catch (e) {
       toast(e.message);

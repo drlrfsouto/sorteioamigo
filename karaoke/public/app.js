@@ -606,7 +606,15 @@ function renderNowSection() {
   if (!st.current) { sec.hidden = true; return; }
   sec.hidden = false;
   const c = st.current;
-  const status = c.endedAt ? '⏳ votação aberta' : '🔴 no ar';
+  const status = c.endedAt ? '⏳ votação encerrada' : '🔴 no ar · votando ao vivo';
+  // votos chegando pelo celular durante a música
+  const lv = $('#now-votes');
+  if (lv) {
+    const n = (st.votes && st.votes.count) || 0;
+    const show = !c.endedAt && n > 0;
+    lv.hidden = !show;
+    if (show) lv.textContent = `⭐ ${n} voto${n > 1 ? 's' : ''} ao vivo`;
+  }
   box.innerHTML = `
     <img src="${thumbOf(c.videoId)}" alt="">
     <div class="q-info">

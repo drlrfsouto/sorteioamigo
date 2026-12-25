@@ -66,15 +66,19 @@ async function main() {
   ok(r.status === 200 && r.data.state.current && r.data.state.current.singer === 'Bia', 'tocando Bia', r.data.state.current);
   const qid = r.data.state.current.qid;
 
-  r = await j('POST', '/api/song-ended');
-  ok(r.data.state.current.endedAt, 'música marcada como encerrada');
-
+  // votação AO VIVO: vale enquanto a música toca
   r = await j('POST', '/api/vote', { voter: 'v1', value: 92 });
   ok(r.status === 200 && r.data.votes.avg === 92, 'voto v1', r.data.votes);
   r = await j('POST', '/api/vote', { voter: 'v2', value: 80 });
   ok(r.data.votes.count === 2 && r.data.votes.avg === 86, 'média 86', r.data.votes);
   r = await j('POST', '/api/vote', { voter: 'v1', value: 70 });
   ok(r.data.votes.count === 2 && r.data.votes.avg === 75, 'voto re-substituído (média 75)', r.data.votes);
+
+  r = await j('POST', '/api/song-ended');
+  ok(r.data.state.current.endedAt, 'música marcada como encerrada');
+  ok(r.data.state.votes.count === 2 && r.data.state.votes.avg === 75, 'nota final preservada ao fechar', r.data.state.votes);
+  r = await j('POST', '/api/vote', { voter: 'v3', value: 10 });
+  ok(r.status === 409, 'votação fecha quando a música termina', r.status);
 
   r = await j('POST', '/api/next', { fromQid: qid });
   ok(r.status === 200 && r.data.state.current && r.data.state.current.singer === 'Ana', 'avançou para Ana', r.data.state.current);

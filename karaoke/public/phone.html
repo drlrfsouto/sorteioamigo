@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/styles.css?v=4">
+<link rel="stylesheet" href="/styles.css?v=6">
 </head>
 <body class="phone-body">
 <div class="bg-glow" aria-hidden="true"></div>
@@ -37,6 +37,17 @@
 
 <main class="phone-main">
 
+  <!-- votação ao vivo: sempre logo abaixo das abas (Pedir / Fila / Minha lista) -->
+  <div class="vote-card" id="vote-card">
+    <h3>🥁 Dê a sua nota</h3>
+    <div class="vc-state" id="vote-state"></div>
+    <div class="vc-song" id="vote-song"></div>
+    <div class="vote-value" id="vote-value">75</div>
+    <input type="range" id="vote-range" min="0" max="100" value="75">
+    <button class="btn primary big" id="vote-send">Enviar minha nota ✨</button>
+    <div class="vote-thanks" id="vote-thanks" hidden></div>
+  </div>
+
   <!-- =================== PEDIR =================== -->
   <section id="view-pedir">
     <div class="singer-row">
@@ -60,16 +71,6 @@
   <section id="view-fila" hidden>
     <div id="round-card"></div>
 
-    <div class="vote-card" id="vote-card">
-      <h3>🥁 Dê a sua nota</h3>
-      <div class="vc-state" id="vote-state"></div>
-      <div class="vc-song" id="vote-song"></div>
-      <div class="vote-value" id="vote-value">75</div>
-      <input type="range" id="vote-range" min="0" max="100" value="75">
-      <button class="btn primary big" id="vote-send">Enviar minha nota ✨</button>
-      <div class="vote-thanks" id="vote-thanks" hidden></div>
-    </div>
-
     <h3 class="phone-section-title">Na fila</h3>
     <div id="queue-list"></div>
     <div id="queue-empty" class="empty-state" hidden>
@@ -91,6 +92,6 @@
 </main>
 
 <div id="toast" class="toast" hidden></div>
-<script src="/phone.js?v=4" defer></script>
+<script src="/phone.js?v=6" defer></script>
 </body>
 </html>

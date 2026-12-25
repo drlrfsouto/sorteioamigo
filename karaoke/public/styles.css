@@ -347,6 +347,13 @@ input::placeholder { color: #7d7894; }
 .now-info { min-width: 0; }
 .now-title { font-weight: 800; font-size: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 44vw; }
 .now-singer { color: var(--pink); font-weight: 700; font-size: 0.88rem; }
+.now-votes {
+  margin-top: 3px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--gold);
+  letter-spacing: 0.04em;
+}
 .player-controls { display: flex; gap: 8px; margin-left: auto; }
 .player-controls button {
   border: 1.5px solid var(--line);

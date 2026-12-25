@@ -280,14 +280,16 @@ function findSong(videoId) {
 }
 
 function votesSummary() {
-  if (!state.current || !state.current.endedAt || !state.votes.length) {
-    return { count: 0, avg: 0, open: Boolean(state.current && state.current.endedAt) };
+  // open = votação acontecendo agora (música no ar, sem endedAt)
+  const live = Boolean(state.current && !state.current.endedAt);
+  if (!state.current || !state.votes.length) {
+    return { count: 0, avg: 0, open: live };
   }
   const sum = state.votes.reduce((a, v) => a + v.value, 0);
   return {
     count: state.votes.length,
     avg: Math.round(sum / state.votes.length),
-    open: true,
+    open: live,
   };
 }
 
@@ -612,8 +614,12 @@ async function handleApi(req, res, pathname, url) {
     const body = (await readJson(req)) || {};
     const voter = clean(body.voter, 40);
     const value = Math.max(0, Math.min(100, Math.round(Number(body.value))));
-    if (!state.current || !state.current.endedAt) {
-      return json(res, 409, { error: 'A votação ainda não abriu.' });
+    // votação AO VIVO: vale enquanto a música toca; fecha quando ela termina
+    if (!state.current) {
+      return json(res, 409, { error: 'Ninguém está cantando agora.' });
+    }
+    if (state.current.endedAt) {
+      return json(res, 409, { error: 'A votação já fechou — a nota está no telão.' });
     }
     if (!voter) return json(res, 400, { error: 'Identificação ausente.' });
     if (!Number.isFinite(value)) return json(res, 400, { error: 'Nota inválida.' });

@@ -54,7 +54,7 @@ O sorteio já está instalado e rodando (guia `DEPLOY_ZIMAOS.md`)? Ótimo.
 | Onde | O que fazer |
 |---|---|
 | **TV** (navegador, tela grande) | Escolha músicas, gerencie a fila, tela cheia |
-| **Celular de cada convidado** | QR → busca → **Pedir** → vê a fila → **vota a nota** no fim |
+| **Celular de cada convidado** | QR → busca → **Pedir** → vê a fila → **vota ao vivo** durante a música (a votação fecha no fim e a nota vai para o telão) |
 | **Quem organiza** | Pode usar a TV; ninguém vê “segredo” aqui — é karaokê 😄 |
 
 Recursos: busca, favoritos (❤), fila com “quem canta”, ordenar/remover,
