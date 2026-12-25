@@ -76,12 +76,25 @@ function render() {
   // ---- badge da fila
   $('#fila-badge').textContent = st.queue.length ? `(${st.queue.length})` : '';
 
-  // ---- voto
+  // ---- voto: o cartão fica SEMPRE visível, o convidado precisa saber onde vota
   const vote = $('#vote-card');
   const canVote = Boolean(st.current && st.current.endedAt);
-  vote.hidden = !canVote;
-  const hint = $('#vote-hint');
-  if (hint) hint.hidden = !(st.current && !st.current.endedAt);
+  vote.hidden = false;
+  vote.classList.toggle('locked', !canVote);
+  $('#vote-range').disabled = !canVote;
+  $('#vote-send').disabled = !canVote;
+  $('#vote-state').textContent = canVote
+    ? 'A votação está aberta — escolha a nota!'
+    : st.current
+      ? 'Abre quando a música terminar ⏳'
+      : 'Assim que alguém começar a cantar, a nota aparece aqui.';
+  if (!canVote) {
+    $('#vote-song').textContent = st.current
+      ? `${st.current.singer} está cantando “${st.current.title}”`
+      : 'Ninguém cantando agora';
+    $('#vote-thanks').hidden = true;
+    $('#vote-send').textContent = 'Aguardando o fim da música ⏳';
+  }
   if (canVote) {
     $('#vote-song').textContent = `${st.current.singer} cantou “${st.current.title}”`;
     const myId = voterId();
