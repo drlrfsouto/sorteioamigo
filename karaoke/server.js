@@ -68,7 +68,36 @@ function makeQid() {
   return 'q' + Math.random().toString(36).slice(2, 10);
 }
 
-let catalog = loadJson(CATALOG_FILE) || loadJson(SEED_FILE) || { songs: [], source: 'vazio', syncedAt: null };
+function loadParaense() {
+  try {
+    return JSON.parse(fs.readFileSync(path.join(__dirname, 'paraense.json'), 'utf8'));
+  } catch {
+    return null;
+  }
+}
+
+// Curadoria 🇧🇷 Bregas do Pará: sobrescreve category dos IDs seed para a linha dedicada
+function mergeParaense(cat) {
+  const curated = loadParaense();
+  if (!curated || !Array.isArray(curated.songs) || !curated.songs.length) return cat;
+  const byId = new Map((cat.songs || []).map((s) => [s.videoId, s]));
+  for (const s of curated.songs) {
+    if (!s || !s.videoId) continue;
+    const song = {
+      videoId: s.videoId,
+      title: s.title || s.videoId,
+      category: 'paraense',
+      duration: s.duration || '',
+      url: `https://www.youtube.com/watch?v=${s.videoId}`,
+    };
+    byId.set(song.videoId, song);
+  }
+  cat.songs = [...byId.values()];
+  if (!cat.source) cat.source = 'curadoria';
+  return cat;
+}
+
+let catalog = mergeParaense(loadJson(CATALOG_FILE) || loadJson(SEED_FILE) || { songs: [], source: 'vazio', syncedAt: null });
 
 const defaultState = () => ({
   current: null, // {qid, videoId, title, singer, startedAt, endedAt}
@@ -141,16 +170,22 @@ async function runSync() {
   syncStatus.running = true;
   syncStatus.lastTriedAt = new Date().toISOString();
   try {
-    const cat = await syncCatalog((m) => console.log(m));
+    const cat = mergeParaense(await syncCatalog((m) => console.log(m)));
     saveJson(CATALOG_FILE, cat);
     catalog = cat;
+    // reconta porCategory com paraense incluído
+    const byCategory = {};
+    for (const s of cat.songs) {
+      const k = s.category || 'sem';
+      byCategory[k] = (byCategory[k] || 0) + 1;
+    }
     syncStatus.last = {
       at: cat.syncedAt,
       count: cat.songs.length,
       pagesOk: cat.pagesOk,
       pagesFail: cat.pagesFail,
       sources: cat.sources || [cat.source],
-      byCategory: cat.byCategory || null,
+      byCategory,
     };
     syncStatus.lastError = null;
     console.log(`[sync] catálogo atualizado: ${cat.songs.length} músicas (${(cat.sources || [cat.source]).join(' + ')})`);
