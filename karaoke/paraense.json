@@ -1,6 +1,6 @@
 {
   "label": "🇧🇷 Bregas do Pará",
-  "note": "Curadoria: O Liberal (7 bregas marcantes p/ karaokê) + clássicos brega/tecnobrega/calypso/melody paraense. Vídeos YouTube (embed).",
+  "note": "Curadoria: O Liberal + playlist Bregas marcantes 90 (versões karaokê). Vídeos YouTube (embed).",
   "songs": [
     { "videoId": "S3S4DsexBT0", "title": "Conquista - Wanderley Andrade (Karaokê)", "duration": "03:40" },
     { "videoId": "9nSu0jQIsHg", "title": "Traficante do Amor - Wanderley Andrade (Ao Vivo)", "duration": "03:31" },
@@ -27,6 +27,23 @@
     { "videoId": "RGVJ8sRTcSU", "title": "Foi no Teu Olhar - Banda AR-15", "duration": "03:46" },
     { "videoId": "9n1WfFqECFo", "title": "Criança Perdida - Bruno e Trio", "duration": "03:26" },
     { "videoId": "NwR-QAkD2f4", "title": "Amo Você - Banda Os Brothers", "duration": "03:40" },
-    { "videoId": "Uj1WMvy3fgA", "title": "Ela Tá Bêba Doida - Breno Major e Gaby Amarantos", "duration": "03:35" }
+    { "videoId": "Uj1WMvy3fgA", "title": "Ela Tá Bêba Doida - Breno Major e Gaby Amarantos", "duration": "03:35" },
+    { "videoId": "353qrp1eEqc", "title": "Oração - Tonny Brasil (Karaokê)", "duration": "03:28" },
+    { "videoId": "nMnjoh3zWDE", "title": "Ponte Aérea - Lima Neto (Karaokê)", "duration": "03:10" },
+    { "videoId": "Ox7wuICqOGc", "title": "De Repente - Lima Neto (Karaokê)", "duration": "03:38" },
+    { "videoId": "PMyOlRo56mM", "title": "Canoeiro - Edilson Moreno (Karaokê)", "duration": "04:33" },
+    { "videoId": "jntHR1YNWaM", "title": "A Cada Segundo - Marcelo Wall (Karaokê)", "duration": "04:27" },
+    { "videoId": "ABwaAYSTRjY", "title": "Don't Cry - Marcelo Wall (Karaokê)", "duration": "03:49" },
+    { "videoId": "diSJFh2tT3o", "title": "Eu Te Amei - Banda Pinta Cuia (Karaokê)", "duration": "03:07" },
+    { "videoId": "sZrxfSn_MYI", "title": "Seu Desprezo - Gerson Thirrê (Karaokê)", "duration": "03:13" },
+    { "videoId": "T6dALH3hLyQ", "title": "Existe Vida Após o Amor - Edson Valle (Karaokê)", "duration": "04:21" },
+    { "videoId": "GxNMcbkJIEs", "title": "Eu Sou Maluca - Banda Remelexo (Karaokê)", "duration": "02:55" },
+    { "videoId": "-5lJ0mPqf70", "title": "Gringo Lindo - Banda Tribus (Karaokê)", "duration": "03:51" },
+    { "videoId": "WypF1Y8rxUM", "title": "Caprichos - Nelsinho Rodrigues (Karaokê)", "duration": "03:14" },
+    { "videoId": "aG92oO60Erk", "title": "Baby Baby - Adilson Ribeiro (Karaokê)", "duration": "04:31" },
+    { "videoId": "--tM7de6N5w", "title": "Isso é Amor - Tonny Brasil (Karaokê)", "duration": "03:25" },
+    { "videoId": "U-aZvxzHgW8", "title": "Louca Saudade - Lenne Bandeira (Karaokê)", "duration": "03:15" },
+    { "videoId": "BwImO6Qlf5U", "title": "My Mistake - Lima Neto (Karaokê)", "duration": "03:31" },
+    { "videoId": "F3XUwoLh48k", "title": "Não Me Deixe Só - Edilson Moreno (Karaokê)", "duration": "03:45" }
   ]
 }
