@@ -666,7 +666,8 @@ function serveFile(res, filePath) {
     const ext = path.extname(filePath).toLowerCase();
     const headers = {
       'Content-Type': MIME[ext] || 'application/octet-stream',
-      'Cache-Control': ext === '.html' ? 'no-store' : 'public, max-age=3600',
+      // app local: nunca cachear, senão TV/celular ficam presos na versão antiga
+      'Cache-Control': 'no-store, must-revalidate',
       'X-Content-Type-Options': 'nosniff',
     };
     if (ext === '.html') headers['Content-Security-Policy'] = CSP;
