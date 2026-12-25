@@ -433,7 +433,8 @@ input::placeholder { color: #7d7894; }
   letter-spacing: 0.12em;
   color: var(--muted);
 }
-.sp-section { min-height: 0; }
+.sp-section { flex: 0 0 auto; min-height: auto; }
+.sp-head, .sp-qr, .sp-setting, .sp-foot { flex: 0 0 auto; }
 #queue-list { max-height: 30vh; overflow-y: auto; }
 .history-list li { opacity: 0.72; }
 .history-list .q-pos { background: rgba(255, 255, 255, 0.14); }
@@ -850,7 +851,19 @@ input::placeholder { color: #7d7894; }
   .player-controls { gap: 6px; }
   .player-controls button { width: 38px; height: 38px; font-size: 0.95rem; }
   #btn-finish { font-size: 0.78rem; padding: 0 10px; }
-  .sp-qr { padding: 8px 10px; gap: 10px; }
+  .side-panel > * { flex: 0 0 auto; }
+  /* botões sempre ao alcance, sem precisar rolar o painel até o fim */
+  .sp-foot {
+    position: sticky;
+    bottom: 0;
+    background: rgba(14, 13, 24, 0.97);
+    padding: 8px 0 2px;
+    margin-top: 0;
+    box-shadow: 0 -10px 20px rgba(0, 0, 0, 0.45);
+  }
+  .side-panel { gap: 10px; }
+  #queue-list, .history-list { max-height: none; overflow: visible; }
+  .sp-qr { padding: 8px 10px; gap: 10px; margin: 0; }
   .sp-qr img { width: 84px; height: 84px; }
   .sp-qr-copy small { font-size: 0.75rem; }
 }
