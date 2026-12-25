@@ -62,6 +62,33 @@ Recursos: busca, favoritos (❤), fila com “quem canta”, ordenar/remover,
 com animação e confete, atalhos de teclado
 (`Espaço`, `N`, `F`, `A`, `Q`, `R`, `S`).
 
+## Só karaokê (verificação dos vídeos)
+
+As fontes às vezes entregam **vídeo cantado** (clipe, ao vivo, VEVO) em vez de
+karaokê. O app confere cada vídeo pelo *oEmbed* público do YouTube (título +
+canal, sem chave de API) e classifica:
+
+| veredicto | regra | destino |
+|-----------|-------|---------|
+| `ok` | título ou canal tem karaokê/playback/instrumental/sem voz… | fica |
+| `bad` | clipe oficial, official video, VEVO, ao vivo… (sem termo de karaokê) | **sai** |
+| `gone` | vídeo removido/privado (404 no YouTube) | **sai** |
+| `unknown` | nada indica nem um nem outro | fica (conservador) |
+
+Os veredictos ficam em `karaoke/data/verify.json` (cache: cada vídeo é
+conferido uma vez). Depois de cada sync o app confere sozinho os vídeos novos.
+
+```bash
+# conferir o catálogo inteiro (roda em background; ~15 min para 26 mil)
+curl -X POST http://localhost:3001/api/verify
+
+# progresso / quantos saíram / amostra dos removidos
+curl -s http://localhost:3001/api/verify
+```
+
+**Correção pontual:** se um vídeo específico passou pela peneira, coloque o ID
+em `karaoke/blocklist.json` → `videoIds` e publique. O boot e o sync filtram.
+
 ## Catálogo
 
 - No primeiro boot, o servidor tenta **sincronizar com tvkaraoke.com.br,

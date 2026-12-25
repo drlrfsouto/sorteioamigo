@@ -14,6 +14,7 @@ const fs = require('fs');
 const path = require('path');
 const QRCode = require('qrcode');
 const { syncCatalog } = require('./sync');
+const { runVerify } = require('./verify');
 
 const PORT = Number(process.env.PORT || 3001);
 const ROOT = __dirname;
@@ -97,7 +98,112 @@ function mergeParaense(cat) {
   return cat;
 }
 
-let catalog = mergeParaense(loadJson(CATALOG_FILE) || loadJson(SEED_FILE) || { songs: [], source: 'vazio', syncedAt: null });
+// ---- verificação: "isto é karaokê de verdade?"
+// Guarda o veredicto por videoId em data/verify.json (sobrevive ao sync) e
+// tira do catálogo clipes/vídeos cantados e vídeos removidos do YouTube.
+const VERIFY_FILE = path.join(DATA, 'verify.json');
+const BLOCK_FILE = path.join(ROOT, 'blocklist.json');
+
+// lista de bloqueio versionada (correções pontuais, valem para sempre)
+const blocklist = new Set();
+(function carregaBlocklist() {
+  const raw = loadJson(BLOCK_FILE);
+  const ids = Array.isArray(raw) ? raw : (raw && raw.videoIds) || [];
+  for (const id of ids) if (typeof id === 'string' && id.trim()) blocklist.add(id.trim());
+  if (blocklist.size) console.log(`[verify] ${blocklist.size} vídeo(s) na lista de bloqueio`);
+})();
+
+const verified = loadJson(VERIFY_FILE) || {};
+verified.cache = verified.cache || {};
+
+const verifyStatus = {
+  running: false,
+  total: 0,
+  checked: 0,
+  startedAt: null,
+  finishedAt: null,
+  lastError: null,
+};
+
+function verifyCounts() {
+  const c = { ok: 0, bad: 0, unknown: 0, gone: 0 };
+  for (const v of Object.values(verified.cache)) c[v.v] = (c[v.v] || 0) + 1;
+  return c;
+}
+
+function isRejected(videoId) {
+  if (blocklist.has(videoId)) return true;
+  const v = verified.cache[videoId];
+  return !!v && (v.v === 'bad' || v.v === 'gone');
+}
+
+/** Tira do catálogo o que não é karaokê (ou virou vídeo privado). */
+function applyVerified(cat) {
+  if (!cat || !Array.isArray(cat.songs)) return cat;
+  const before = cat.songs.length;
+  cat.songs = cat.songs.filter((s) => !isRejected(s.videoId));
+  const removed = before - cat.songs.length;
+  if (removed) console.log(`[verify] ${removed} música(s) fora do catálogo (não é karaokê ou vídeo removido)`);
+  return cat;
+}
+
+function saveVerified() {
+  verified.updatedAt = new Date().toISOString();
+  saveJson(VERIFY_FILE, verified);
+}
+
+/** Passa o catálogo inteiro (ou os N primeiros) pelo oEmbed do YouTube. */
+async function runVerifyNow(limit = Infinity) {
+  if (verifyStatus.running) return false;
+  verifyStatus.running = true;
+  verifyStatus.startedAt = new Date().toISOString();
+  verifyStatus.finishedAt = null;
+  verifyStatus.checked = 0;
+  verifyStatus.lastError = null;
+  try {
+    //1º o que o público vê (fila, destaques) e depois o resto
+    const priority = ['paraense', 'caraoke', 'mais-cantadas', 'novidades', 'top', 'novas', 'destaque'];
+    const pending = (catalog.songs || [])
+      .filter((s) => !verified.cache[s.videoId])
+      .sort((a, b) => {
+        const ia = priority.indexOf(a.category);
+        const ib = priority.indexOf(b.category);
+        return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+      });
+    verifyStatus.total = Number.isFinite(limit) ? Math.min(pending.length, limit) : pending.length;
+    console.log(`[verify] conferindo ${verifyStatus.total} vídeo(s) no YouTube…`);
+    let sinceSave = 0;
+    await runVerify(pending, {
+      cache: verified.cache,
+      concurrency: 4,
+      limit: verifyStatus.total,
+      log: (m) => console.log(`[verify] ${m}`),
+      onResult: (song, res) => {
+        verifyStatus.checked++;
+        if (++sinceSave >= 200) {
+          sinceSave = 0;
+          saveVerified();
+        }
+        if (res.v === 'bad') console.log(`[verify] fora: ${song.title} → ${res.t} (${res.a})`);
+        else if (res.v === 'gone') console.log(`[verify] fora: ${song.title} → vídeo removido`);
+      },
+    });
+    saveVerified();
+    applyVerified(catalog);
+    saveJson(CATALOG_FILE, catalog);
+    console.log(`[verify] concluído ${JSON.stringify(verifyCounts())} · catálogo com ${catalog.songs.length}`);
+  } catch (e) {
+    verifyStatus.lastError = String((e && e.message) || e);
+    saveVerified();
+    console.log(`[verify] falhou: ${verifyStatus.lastError}`);
+  } finally {
+    verifyStatus.running = false;
+    verifyStatus.finishedAt = new Date().toISOString();
+  }
+  return true;
+}
+
+let catalog = applyVerified(mergeParaense(loadJson(CATALOG_FILE) || loadJson(SEED_FILE) || { songs: [], source: 'vazio', syncedAt: null }));
 
 const defaultState = () => ({
   current: null, // {qid, videoId, title, singer, startedAt, endedAt}
@@ -185,7 +291,7 @@ async function runSync() {
   syncStatus.running = true;
   syncStatus.lastTriedAt = new Date().toISOString();
   try {
-    const cat = mergeParaense(await syncCatalog((m) => console.log(m)));
+    const cat = applyVerified(mergeParaense(await syncCatalog((m) => console.log(m))));
     saveJson(CATALOG_FILE, cat);
     catalog = cat;
     // reconta porCategory com paraense incluído
@@ -204,6 +310,10 @@ async function runSync() {
     };
     syncStatus.lastError = null;
     console.log(`[sync] catálogo atualizado: ${cat.songs.length} músicas (${(cat.sources || [cat.source]).join(' + ')})`);
+    // confere no YouTube os vídeos novos (em background, sem travar nada)
+    if (!verifyStatus.running) {
+      setImmediate(() => runVerifyNow(800).catch(() => {}));
+    }
   } catch (err) {
     syncStatus.lastError = String((err && err.message) || err);
     console.log(`[sync] falhou (segue o catálogo atual): ${syncStatus.lastError}`);
@@ -288,6 +398,28 @@ async function handleApi(req, res, pathname, url) {
 
   if (req.method === 'GET' && pathname === '/api/sync') {
     return json(res, 200, { ...syncStatus, catalog: publicState().catalog });
+  }
+
+  if (req.method === 'GET' && pathname === '/api/verify') {
+    const bad = [];
+    for (const [videoId, v] of Object.entries(verified.cache)) {
+      if (v.v !== 'bad') continue;
+      if (bad.length < 40) bad.push({ videoId, title: v.t, author: v.a });
+    }
+    return json(res, 200, {
+      ...verifyStatus,
+      counts: verifyCounts(),
+      blocked: blocklist.size,
+      catalog: (catalog.songs || []).length,
+      samples: bad,
+    });
+  }
+
+  if (req.method === 'POST' && pathname === '/api/verify') {
+    if (verifyStatus.running) return json(res, 409, { error: 'Verificação já em andamento.' });
+    const raw = Number(url.searchParams.get('limit'));
+    runVerifyNow(Number.isFinite(raw) && raw > 0 ? raw : Infinity);
+    return json(res, 202, { started: true });
   }
 
   if (req.method === 'GET' && pathname === '/api/qr') {

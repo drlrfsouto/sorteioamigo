@@ -1,0 +1,4 @@
+{
+  "note": "IDs do YouTube que NUNCA devem entrar no catálogo (vídeo cantado, clipe, versão errada, erro de fonte). Acrescente o ID em videoIds e publique; o sync e o boot filtram automaticamente.",
+  "videoIds": []
+}

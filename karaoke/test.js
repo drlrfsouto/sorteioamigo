@@ -2,6 +2,8 @@
 /* Teste rápido do parser do catálogo: node test.js */
 
 const { parsePage, parseVideoSitemap, parseCaraokePage, parseKar4okePage, kar4okeArtistSlugs, sliceNovidades } = require('./sync');
+const { judge, runVerify, setHttpClient } = require('./verify');
+const { EventEmitter } = require('events');
 
 const htmlDouble = `
 <div><span>03:11</span>
@@ -155,4 +157,76 @@ if (k4d[0].title !== 'Solteiro Forçado Ana Castela') fail(`kar4oke url-encoded 
 const k4Slugs = kar4okeArtistSlugs(k4Html);
 if (!k4Slugs.includes('legiao-urbana')) fail(`kar4oke artistas: ${JSON.stringify(k4Slugs)}`);
 
-console.log('✅ parser OK (tvkaraoke listagem/sitemap + caraoke.com.br + kar4oke.com HTML/markdown/novidades)');
+
+// ---------------------------------------------------- verificação (karaokê?)
+
+if (judge('CHITÃOZINHO E XORORO - EVIDÊNCIAS ( KARAOKÊ )', 'Karaokê Club') !== 'ok')
+  fail('verify: título com karaokê deveria ser ok');
+if (judge('SANDY E JR - A LENDA', 'TVKaraokeBox') !== 'ok')
+  fail('verify: canal com karaokê (sem título) deveria ser ok');
+if (judge('Conde Do Forró Romance Desapegado', 'TV Karaoke') !== 'ok')
+  fail('verify: canal "TV Karaoke" deveria ser ok');
+if (judge('Evidências - Clipe Oficial', 'Chitãozinho & Xororó') !== 'bad')
+  fail('verify: clipe oficial deveria ser bad');
+if (judge('Evidências (Official Music Video)', 'ChitaozinhoVEVO') !== 'bad')
+  fail('verify: VEVO/official deveria ser bad');
+if (judge('Evidências (Ao Vivo)', 'Chitãozinho & Xororó') !== 'bad')
+  fail('verify: ao vivo deveria ser bad');
+if (judge('Evidências', 'Chitãozinho & Xororó') !== 'unknown')
+  fail('verify: sem pista deveria ser unknown');
+if (judge('Karaokê ao vivo na festa', 'Canal X') !== 'ok')
+  fail('verify: karaokê ao vivo continua valendo (good vence bad)');
+
+// cliente HTTP falso: 1 karaokê, 1 clipe, 1 vídeo removido
+const fakeReq = () => {
+  const req = new EventEmitter();
+  req.setTimeout = () => {};
+  req.destroy = () => {};
+  return req;
+};
+setHttpClient((url, cb) => {
+  const id = /v=([A-Za-z0-9_-]{11})/.exec(decodeURIComponent(url))[1];
+  const req = fakeReq();
+  process.nextTick(() => {
+    const payloads = {
+      AAAAAAAAAAA: { title: 'Clipe Oficial', author_name: 'Artista' },
+      BBBBBBBBBBB: { title: 'Tal Música (Karaokê)', author_name: 'Canal X' },
+    };
+    if (!payloads[id]) {
+      const res = new EventEmitter();
+      res.statusCode = 404;
+      res.setEncoding = () => {};
+      cb(res);
+      process.nextTick(() => res.emit('end'));
+      return;
+    }
+    const res = new EventEmitter();
+    res.statusCode = 200;
+    res.setEncoding = () => {};
+    cb(res);
+    process.nextTick(() => {
+      res.emit('data', JSON.stringify(payloads[id]));
+      res.emit('end');
+    });
+  });
+  return req;
+});
+
+(async () => {
+  const cache = { CCCCCCCCCCC: { v: 'ok', t: 'já verificado', a: 'x' } };
+  const songs = [
+    { videoId: 'AAAAAAAAAAA', title: 'Clipe', category: 'top' },
+    { videoId: 'BBBBBBBBBBB', title: 'Karaokê', category: 'top' },
+    { videoId: 'DDDDDDDDDDD', title: 'Removida', category: 'top' },
+    { videoId: 'CCCCCCCCCCC', title: 'Já verificado', category: 'top' },
+  ];
+  const r = await runVerify(songs, { cache, concurrency: 2, pause: 0 });
+  if (r.checked !== 3 || r.skipped !== 1) fail(`verify runVerify: ${JSON.stringify(r)}`);
+  if (cache.AAAAAAAAAAA.v !== 'bad') fail('verify: clipe não marcado como bad');
+  if (cache.BBBBBBBBBBB.v !== 'ok') fail('verify: karaokê não marcado como ok');
+  if (cache.DDDDDDDDDDD.v !== 'gone') fail('verify: 404 deveria virar gone');
+
+  console.log('✅ verify OK');
+})().catch((e) => fail('verify async: ' + (e && e.message)));
+
+console.log('✅ parser OK (tvkaraoke + caraoke + kar4oke) · verify OK (judge + runVerify com HTTP falso)');

@@ -103,6 +103,17 @@ async function main() {
   r = await j('GET', '/api/sync');
   ok(r.status === 200 && typeof r.data.running === 'boolean', 'status do sync', { running: r.data.running, err: r.data.lastError });
 
+  r = await j('GET', '/api/verify');
+  ok(
+    r.status === 200 &&
+      r.data.counts &&
+      typeof r.data.counts.bad === 'number' &&
+      typeof r.data.catalog === 'number' &&
+      Array.isArray(r.data.samples),
+    'status da verificação (karaokê?)',
+    { counts: r.data.counts, catalog: r.data.catalog }
+  );
+
   console.log('— catálogo em massa (servidor) —');
   r = await j('GET', '/api/songs?random=1&limit=1');
   ok(r.status === 200 && r.data.songs.length === 1, 'random sorteia1 música', r.data.songs[0] && r.data.songs[0].title);
