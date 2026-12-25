@@ -80,6 +80,8 @@ function render() {
   const vote = $('#vote-card');
   const canVote = Boolean(st.current && st.current.endedAt);
   vote.hidden = !canVote;
+  const hint = $('#vote-hint');
+  if (hint) hint.hidden = !(st.current && !st.current.endedAt);
   if (canVote) {
     $('#vote-song').textContent = `${st.current.singer} cantou “${st.current.title}”`;
     const myId = voterId();

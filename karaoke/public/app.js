@@ -360,6 +360,7 @@ function openPlayerFromState(state) {
   renderNowSection();
   renderHistory();
   showBarTemporarily();
+  watchEnd();
 }
 
 function loadVideo(videoId) {
@@ -387,18 +388,68 @@ window.onYouTubeIframeAPIReady = function () {
         if (st && st.current && playerOpen) loadVideo(st.current.videoId);
       },
       onStateChange: (e) => {
-        if (e.data === YT.PlayerState.ENDED) onSongEnded();
-        if (e.data === YT.PlayerState.PLAYING) showBarTemporarily();
+        if (e.data === YT.PlayerState.ENDED) finishSong('vídeo terminou');
+        if (e.data === YT.PlayerState.PLAYING) {
+          showBarTemporarily();
+          watchEnd();
+        }
+        if (e.data === YT.PlayerState.CUED) watchEnd();
+      },
+      // vídeo bloqueado para embed, removido ou com erro: não dá para cantar
+      onError: () => {
+        toast('⚠️ Este vídeo não abre aqui — encerrando a rodada');
+        setTimeout(() => finishSong('erro no vídeo'), 3500);
       },
     },
   });
 };
 
-function onSongEnded() {
-  if (!st || !st.current || st.current.endedAt) return;
+/**
+ * Encerra a rodada e abre a votação. O evento ENDED do YouTube nem sempre vem
+ * (embed bloqueado, vídeo travado, TV que dormiu), então o fim também é
+ * detectado por posição/duração e por tempo.
+ */
+let finishing = false;
+function finishSong(reason) {
+  if (!st || !st.current || st.current.endedAt || finishing) return;
+  finishing = true;
+  clearInterval(endWatch);
+  if (reason) console.log('[player] encerrando:', reason);
   post('/api/song-ended')
     .then((r) => { st = r.state; showScore(); startCountdown(); })
-    .catch(() => {});
+    .catch(() => {})
+    .finally(() => { finishing = false; });
+}
+
+let endWatch = null;
+function watchEnd() {
+  clearInterval(endWatch);
+  endWatch = setInterval(() => {
+    if (!st || !st.current || st.current.endedAt) return clearInterval(endWatch);
+    if (!playerOpen || !ytReady || !yt) return;
+    let dur = 0;
+    let pos = 0;
+    let state = -1;
+    try {
+      dur = yt.getDuration ? yt.getDuration() : 0;
+      pos = yt.getCurrentTime ? yt.getCurrentTime() : 0;
+      state = yt.getPlayerState ? yt.getPlayerState() : -1;
+    } catch { return; }
+
+    if (state === YT.PlayerState.ENDED) return finishSong('ENDED');
+    // chegou ao fim (com folga de 1,5s)
+    if (dur > 5 && pos > 1 && dur - pos <= 1.5) return finishSong('chegou ao fim');
+    // ficou 40s sem tocar (buffer travado / embed bloqueado)
+    if (state === -1 || state === 3 || state === 5) {
+      endWatch.stuck = (endWatch.stuck || 0) + 2;
+      if (endWatch.stuck >= 40) return finishSong('vídeo travado');
+    } else {
+      endWatch.stuck = 0;
+    }
+    // rede de segurança: rodada aberta há mais de 9 min
+    const started = Date.parse(st.current.startedAt || '') || 0;
+    if (started && Date.now() - started > 9 * 60 * 1000) return finishSong('tempo esgotado');
+  }, 2000);
 }
 
 function showBarTemporarily() {
@@ -458,6 +509,7 @@ function closePlayer() {
   loadedVideoId = null;
   armedFromQid = null;
   clearInterval(countdownTimer);
+  clearInterval(endWatch);
   $('#player').hidden = true;
   $('#queue-panel').hidden = true;
   hideScore();
@@ -623,6 +675,7 @@ document.addEventListener('keydown', (e) => {
 
   const k = e.key.toLowerCase();
   if (e.key === '/') { e.preventDefault(); $('#search').focus(); return; }
+  if ((e.key === 'e' || e.key === 'E') && playerOpen) { e.preventDefault(); finishSong('tecla E'); return; }
   if (k === 'a') { e.preventDefault(); openAdd(null); return; }
   if (k === 'q') { e.preventDefault(); toggleQueuePanel(); return; }
   if (k === 's') { e.preventDefault(); surprise(); return; }
@@ -746,6 +799,7 @@ function wire() {
     showBarTemporarily();
   };
   $('#btn-restart').onclick = () => { if (ytReady) { yt.seekTo(0, true); yt.playVideo(); } showBarTemporarily(); };
+  $('#btn-finish').onclick = () => finishSong('botão');
   $('#btn-next').onclick = advance;
   $('#btn-queue-panel').onclick = toggleQueuePanel;
   $('#btn-full').onclick = toggleFullscreen;
