@@ -119,6 +119,12 @@ async function main() {
   r = await j('GET', '/api/songs?q=' + encodeURIComponent('gloria') + '&limit=10');
   ok(r.data.count >= 1 && /Gloria/i.test(r.data.songs[0].title), 'busca sem acento/case', r.data.songs[0]);
 
+  // categorias novas do caraoke.com.br (seed pode não ter — vazio é ok)
+  for (const cat of ['mais-cantadas', 'sertanejo', 'novidades', 'caraoke']) {
+    r = await j('GET', `/api/songs?category=${cat}&limit=5`);
+    ok(r.status === 200 && Array.isArray(r.data.songs), `categoria ${cat} responde`, r.data.count);
+  }
+
   r = await j('POST', '/api/queue/clear');
   ok(r.data.state.queue.length === 0, 'limpar fila');
 

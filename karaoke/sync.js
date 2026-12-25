@@ -1,19 +1,21 @@
 'use strict';
 
 /**
- * Sincronização do catálogo com tvkaraoke.com.br
+ * Sincronização do catálogo com:
+ *  1) tvkaraoke.com.br — listagens + video-sitemaps (catálogo completo)
+ *  2) caraoke.com.br — listas atuais (ranking diário), estilos e acervo
  *
- * Estratégia: baixa páginas públicas de listagem (home, top, novas e
- * categorias paginadas) e extrai, de cada cartão, o ID do vídeo do YouTube,
- * o título, o link da música e a duração. Guardamos apenas metadados — os
- * vídeos tocam via embed do YouTube.
+ * Guardamos apenas metadados + ID do YouTube; os vídeos tocam via embed.
  */
 
-const BASE = 'https://www.tvkaraoke.com.br';
+const TVK = 'https://www.tvkaraoke.com.br';
+const CARAOKE = 'https://caraoke.com.br';
 const UA =
   'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36';
 
-const CATEGORIES = [
+// ---------------------------------------------------------------- tvkaraoke
+
+const TVK_CATEGORIES = [
   'musicas_karaoke_online',
   'amostas_musicas_karaoke_nacionais',
   'portuguesas_espanholas_latinas',
@@ -23,7 +25,7 @@ const CATEGORIES = [
   'musicas_karaoke_gospel',
 ];
 
-const CATEGORY_LABEL = {
+const TVK_CATEGORY_LABEL = {
   musicas_karaoke_online: 'varias',
   amostas_musicas_karaoke_nacionais: 'nacionais',
   portuguesas_espanholas_latinas: 'latinas',
@@ -33,19 +35,91 @@ const CATEGORY_LABEL = {
   musicas_karaoke_gospel: 'gospel',
 };
 
-function sources() {
+function tvkSources() {
   const list = [
     { url: '/', category: 'destaque' },
     { url: '/topvideos.html', category: 'top' },
     { url: '/newvideos.html', category: 'novas' },
   ];
-  for (const c of CATEGORIES) {
+  for (const c of TVK_CATEGORIES) {
     for (let p = 1; p <= 3; p++) {
-      list.push({ url: `/browse-${c}-videos-${p}-date.html`, category: CATEGORY_LABEL[c] });
+      list.push({ url: `/browse-${c}-videos-${p}-date.html`, category: TVK_CATEGORY_LABEL[c] });
     }
   }
   return list;
 }
+
+// ---------------------------------------------------------------- caraoke.com.br
+
+/** Estilos com página própria no caraoke.com.br */
+const CARAOKE_STYLES = [
+  'sertanejo',
+  'pagode',
+  'samba',
+  'forro',
+  'mpb',
+  'rock',
+  'pop',
+  'gospel',
+  'funk',
+  'brega',
+  'internacional',
+  'anos80',
+  'anos90',
+  'infantil',
+  'romantica',
+];
+
+/**
+ * Fontes do caraoke.com.br, em ordem de prioridade (a primeira que achar
+ * uma música define a categoria dela):
+ *  - /ranking + /mais-cantadas/* → listas ATUALIZADAS todo dia
+ *  - /catalogo?cat=estilo → estilos para as linhas da TV
+ *  - /catalogo?page=N → acervo completo (preenche o resto)
+ *  - seção Novidades da home do catálogo
+ */
+function caraokeSources() {
+  const list = [];
+
+  // Ranking geral + por estilo (listas atuais)
+  list.push({ url: '/ranking', category: 'mais-cantadas', pageStart: 1, maxPages: 3 });
+  for (const s of CARAOKE_STYLES) {
+    list.push({ url: `/mais-cantadas/${s}`, category: s, pageStart: 1, maxPages: 4 });
+  }
+
+  // Estilos do acervo (paginados via pageStart/maxPages)
+  for (const s of CARAOKE_STYLES) {
+    list.push({
+      url: `/catalogo?cat=${s}`,
+      category: s,
+      pageStart: 1,
+      maxPages: 10,
+      stopOnEmpty: true,
+    });
+  }
+
+  // Acervo geral a partir da página2 (evita repetir o topo já pego acima)
+  list.push({
+    url: '/catalogo',
+    category: 'caraoke',
+    pageStart: 2,
+    maxPages: 150,
+    stopOnEmpty: true,
+  });
+
+  // Novidades (seção específica na home do catálogo)
+  list.push({
+    url: '/catalogo',
+    category: 'novidades',
+    section: 'novidades',
+    pageStart: 1,
+    maxPages: 1,
+  });
+
+  return list;
+}
+
+// ---------------------------------------------------------------- http
 
 async function fetchText(url, timeoutMs = 15000) {
   const ctrl = new AbortController();
@@ -97,7 +171,15 @@ function attr(str, name) {
   return m ? m[1] : null;
 }
 
-/** Extrai as músicas de uma página HTML de listagem. */
+function stripTags(html) {
+  return decodeEntities(String(html || '').replace(/<[^>]+>/g, ' '))
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+// ---------------------------------------------------------------- parsers
+
+/** Extrai as músicas de uma página de listagem do tvkaraoke. */
 function parsePage(html, category) {
   const songs = [];
   const seen = new Set();
@@ -108,16 +190,14 @@ function parsePage(html, category) {
     if (seen.has(videoId)) continue;
     const idx = m.index;
 
-    // Janela antes da miniatura: procurar o link da página da música.
     const before = html.slice(Math.max(0, idx - 1200), idx);
     let href = null;
     let hm;
     HREF_RE.lastIndex = 0;
     while ((hm = HREF_RE.exec(before))) href = hm[1];
-    if (!href) continue; // miniatura sem página associada (anúncio etc.)
-    if (href.startsWith('/')) href = BASE + href;
+    if (!href) continue;
+    if (href.startsWith('/')) href = TVK + href;
 
-    // Título: alt da própria <img> ou title do link que a contém.
     const tagStart = html.lastIndexOf('<', idx);
     const tagEnd = html.indexOf('>', idx);
     const imgTag = tagStart >= 0 && tagEnd > tagStart ? html.slice(tagStart, tagEnd + 1) : '';
@@ -136,7 +216,6 @@ function parsePage(html, category) {
     if (!title) title = titleFromSlug(href);
     if (!title) continue;
 
-    // Duração: último "mm:ss" antes da miniatura (sem cortar o zero).
     const dms = [...before.matchAll(/(?<![\d:])(\d{1,2}:\d{2})/g)];
     seen.add(videoId);
     songs.push({
@@ -150,14 +229,9 @@ function parsePage(html, category) {
   return songs;
 }
 
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
 const stripCdata = (s) => s.replace(/^<!\[CDATA\[/, '').replace(/\]\]>$/, '').trim();
 
-/**
- * Catálogo COMPLETO a partir dos video-sitemaps do Google (5 arquivos com
- * milhares de entradas cada: loc, título, miniatura, duração, player).
- */
+/** Catálogo tvkaraoke a partir dos video-sitemaps. */
 function parseVideoSitemap(xml) {
   const songs = [];
   const seen = new Set();
@@ -174,7 +248,7 @@ function parseVideoSitemap(xml) {
     const videoId = (thumbM && thumbM[1]) || (embedM && embedM[1]);
     let loc = locM ? decodeEntities(locM[1].trim()) : '';
     if (!videoId || !loc) continue;
-    if (loc.startsWith('/')) loc = BASE + loc;
+    if (loc.startsWith('/')) loc = TVK + loc;
     if (!loc.includes('tvkaraoke.com.br/')) continue;
     if (seen.has(videoId)) continue;
 
@@ -194,34 +268,165 @@ function parseVideoSitemap(xml) {
 }
 
 /**
- * Busca todas as fontes e devolve o catálogo consolidado:
- *  1) páginas de listagem (top, novas, categorias) — ganham categorias;
- *  2) video-sitemaps — preenchem o resto = catálogo inteiro do site.
+ * Extrai músicas de uma página do caraoke.com.br.
+ * Formato: miniatura do YouTube + título (alt do img ou heading próximo).
+ * Aceita HTML cru ou markdown (fetch de teste).
+ */
+function parseCaraokePage(html, category) {
+  const songs = [];
+  const seen = new Set();
+
+  // HTML: <img src=".../vi/ID/..." alt="Título">
+  const IMG_RE =
+    /<img[^>]+src=["']((?:https?:)?\/\/(?:i\.ytimg\.com|img\.youtube\.com)\/vi\/([A-Za-z0-9_-]{11})\/[^"']+)["'][^>]*>/gi;
+  // Markdown: ![Título](https://i.ytimg.com/vi/ID/mqdefault.jpg)
+  const MD_RE =
+    /!\[([^\]]*)\]\((https?:\/\/(?:i\.ytimg\.com|img\.youtube\.com)\/vi\/([A-Za-z0-9_-]{11})\/[^)]+)\)/g;
+
+  let m;
+  IMG_RE.lastIndex = 0;
+  while ((m = IMG_RE.exec(html))) {
+    const videoId = m[2];
+    if (seen.has(videoId)) continue;
+    const tag = m[0];
+    let title = (attr(tag, 'alt') || '').trim();
+    if (!title || title.length < 2) {
+      const after = html.slice(m.index, m.index + 600);
+      const h = after.match(/<h[1-6][^>]*>([\s\S]*?)<\/h[1-6]>/i);
+      if (h) title = stripTags(h[1]);
+    }
+    if (!title || title.length < 2) continue;
+    // ignora lixo de UI ("Procurando músicas...", etc.)
+    if (/^(procurando|nenhuma|carregando|todas as|músicas)/i.test(title)) continue;
+    seen.add(videoId);
+    songs.push({
+      videoId,
+      title: title.replace(/\s+/g, ' ').trim().slice(0, 160),
+      url: `https://www.youtube.com/watch?v=${videoId}`,
+      duration: '',
+      category,
+    });
+  }
+
+  if (!songs.length) {
+    MD_RE.lastIndex = 0;
+    while ((m = MD_RE.exec(html))) {
+      const videoId = m[3];
+      if (seen.has(videoId)) continue;
+      let title = (m[1] || '').trim();
+      if (!title || title.length < 2) continue;
+      if (/^(procurando|nenhuma|carregando)/i.test(title)) continue;
+      seen.add(videoId);
+      songs.push({
+        videoId,
+        title: title.replace(/\s+/g, ' ').trim().slice(0, 160),
+        url: `https://www.youtube.com/watch?v=${videoId}`,
+        duration: '',
+        category,
+      });
+    }
+  }
+
+  return songs;
+}
+
+/** Recorta só a seção "Novidades" da home do catálogo (quando existir). */
+function sliceNovidades(html) {
+  const idx = html.search(/>\s*Novidades\s*</i) >= 0
+    ? html.search(/>\s*Novidades\s*</i)
+    : html.search(/chegaram por último/i);
+  if (idx < 0) return html;
+  return html.slice(idx, idx + 8000);
+}
+
+// ---------------------------------------------------------------- sync
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function fetchSeries(base, source, log, byId, stats) {
+  const pageStart = source.pageStart || 1;
+  const maxPages = source.maxPages || 1;
+  const stopOnEmpty = Boolean(source.stopOnEmpty);
+  let emptyRun = 0;
+
+  for (let p = pageStart; p < pageStart + maxPages; p++) {
+    let url;
+    if (source.section === 'novidades') {
+      url = base + source.url;
+    } else {
+      const clean = source.url.replace(/[?&]page=\d+/, '').replace(/\?$/, '');
+      const sep = clean.includes('?') ? '&' : '?';
+      url = base + clean + sep + 'page=' + p;
+    }
+
+    try {
+      let html = await fetchText(url, 20000);
+      if (source.section === 'novidades') html = sliceNovidades(html);
+      const songs = parseCaraokePage(html, source.category);
+      let added = 0;
+      for (const s of songs) {
+        if (!byId.has(s.videoId)) {
+          byId.set(s.videoId, s);
+          added++;
+        }
+      }
+      stats.ok++;
+      if (songs.length) {
+        log(`sync: caraoke ${url.replace(base, '')} → ${songs.length} (${added} novas)`);
+      }
+      if (stopOnEmpty && added === 0) {
+        emptyRun++;
+        if (emptyRun >= 2) break;
+      } else if (added > 0) {
+        emptyRun = 0;
+      }
+      if (stopOnEmpty && !songs.length) break;
+    } catch (e) {
+      stats.fail++;
+      if (p === pageStart) log(`sync: caraoke falhou ${url.replace(base, '')}: ${e && e.message}`);
+      if (stopOnEmpty) break;
+    }
+    await sleep(280);
+  }
+}
+
+async function syncCaraoke(log, byId, stats) {
+  const sources = caraokeSources();
+  log(`sync: caraoke.com.br — ${sources.length} fontes (ranking + estilos + acervo)`);
+  for (const src of sources) {
+    await fetchSeries(CARAOKE, src, log, byId, stats);
+  }
+}
+
+/**
+ * Catálogo consolidado:
+ *  1) listagens tvkaraoke (categorias do site)
+ *  2) caraoke.com.br (listas atuais + estilos + acervo)
+ *  3) video-sitemaps tvkaraoke (preenchem o resto)
  */
 async function syncCatalog(log = console.log) {
-  const pages = sources();
   const byId = new Map();
-  let ok = 0;
-  let fail = 0;
+  const stats = { ok: 0, fail: 0 };
 
-  //1) listagens
+  //1) listagens tvkaraoke
+  const pages = tvkSources();
   for (let i = 0; i < pages.length; i += 3) {
     const batch = pages.slice(i, i + 3);
     const results = await Promise.allSettled(
       batch.map(async (s) => {
-        const html = await fetchText(BASE + s.url);
+        const html = await fetchText(TVK + s.url);
         return { songs: parsePage(html, s.category), url: s.url };
       })
     );
     results.forEach((r, j) => {
       if (r.status === 'fulfilled') {
-        ok++;
+        stats.ok++;
         for (const song of r.value.songs) {
           if (!byId.has(song.videoId)) byId.set(song.videoId, song);
         }
         log(`sync: ${r.value.url} → ${r.value.songs.length} músicas`);
       } else {
-        fail++;
+        stats.fail++;
         log(`sync: falhou ${batch[j].url}: ${r.reason && r.reason.message}`);
       }
     });
@@ -229,11 +434,19 @@ async function syncCatalog(log = console.log) {
   }
   const listed = byId.size;
 
-  //2) video-sitemaps (catálogo completo; arquivos grandes, um por vez)
+  //2) caraoke.com.br (listas atuais + estilos + acervo)
   try {
-    const idx = await fetchText(BASE + '/video-sitemap-index.xml', 30000);
+    await syncCaraoke(log, byId, stats);
+  } catch (e) {
+    log(`sync: caraoke.com.br indisponível: ${e && e.message}`);
+  }
+  const afterCaraoke = byId.size;
+
+  //3) video-sitemaps tvkaraoke (catálogo completo; arquivos grandes)
+  try {
+    const idx = await fetchText(TVK + '/video-sitemap-index.xml', 30000);
     const files = [...idx.matchAll(/<loc>([^<]*video-sitemap-\d+\.xml)<\/loc>/g)].map((m) =>
-      m[1].startsWith('/') ? BASE + m[1] : m[1]
+      m[1].startsWith('/') ? TVK + m[1] : m[1]
     );
     log(`sync: ${files.length} video-sitemap(s) no índice`);
     for (const f of files) {
@@ -241,10 +454,10 @@ async function syncCatalog(log = console.log) {
         const xml = await fetchText(f, 90000);
         const songs = parseVideoSitemap(xml);
         for (const s of songs) if (!byId.has(s.videoId)) byId.set(s.videoId, s);
-        ok++;
+        stats.ok++;
         log(`sync: ${f.split('/').pop()} → ${songs.length} entradas`);
       } catch (e) {
-        fail++;
+        stats.fail++;
         log(`sync: falhou ${f}: ${e && e.message}`);
       }
       await sleep(300);
@@ -254,15 +467,34 @@ async function syncCatalog(log = console.log) {
   }
 
   const songs = [...byId.values()];
-  if (!songs.length) throw new Error(`nenhuma música encontrada (ok=${ok}, fail=${fail})`);
+  if (!songs.length) throw new Error(`nenhuma música encontrada (ok=${stats.ok}, fail=${stats.fail})`);
+
+  const bySource = {};
+  for (const s of songs) {
+    const k = s.category || 'sem';
+    bySource[k] = (bySource[k] || 0) + 1;
+  }
+
   return {
-    source: 'tvkaraoke.com.br',
+    source: 'tvkaraoke.com.br+caraoke.com.br',
+    sources: ['tvkaraoke.com.br', 'caraoke.com.br'],
     syncedAt: new Date().toISOString(),
-    pagesOk: ok,
-    pagesFail: fail,
+    pagesOk: stats.ok,
+    pagesFail: stats.fail,
     listed,
+    afterCaraoke,
+    byCategory: bySource,
     songs,
   };
 }
 
-module.exports = { syncCatalog, parsePage, parseVideoSitemap, sources };
+module.exports = {
+  syncCatalog,
+  parsePage,
+  parseVideoSitemap,
+  parseCaraokePage,
+  sliceNovidades,
+  sources: tvkSources,
+  caraokeSources,
+  CARAOKE_STYLES,
+};

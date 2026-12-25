@@ -1,7 +1,7 @@
 'use strict';
 /* Teste rápido do parser do catálogo: node test.js */
 
-const { parsePage, parseVideoSitemap } = require('./sync');
+const { parsePage, parseVideoSitemap, parseCaraokePage, sliceNovidades } = require('./sync');
 
 const htmlDouble = `
 <div><span>03:11</span>
@@ -70,4 +70,47 @@ if (c[1].duration !== '01:05') fail('sitemap duração65s → ' + c[1].duration)
 if (c[1].title !== 'Outra Com Acentuação Ä') fail('sitemap CDATA: ' + c[1].title);
 if (c[0].category !== 'catalogo') fail('sitemap categoria: ' + c[0].category);
 
-console.log('✅ parser OK (listagem: aspas duplas/simples, relativo, duração; video-sitemap: título, CDATA, segundos→mm:ss)');
+// ---- caraoke.com.br (HTML) ----
+const caraokeHtml = `
+<div class="card">
+  <img src="https://i.ytimg.com/vi/tfhwXKd1W_o/mqdefault.jpg" alt="Evidências - Chitãozinho e Xororó (Karaokê Version)">
+  <h3>Evidências - Chitãozinho e Xororó (Karaokê Version)</h3>
+  <span>Singer! Karaokê</span>
+</div>
+<div class="card">
+  <img src='https://i.ytimg.com/vi/oPEsF8Rj0w8/mqdefault.jpg' alt='Tempo Perdido - Legião Urbana (Karaokê Version)'>
+  <h3>Tempo Perdido - Legião Urbana (Karaokê Version)</h3>
+</div>
+<div class="card">
+  <img src="https://i.ytimg.com/vi/d_A5_bEHt5k/mqdefault.jpg" alt="P do Pecado - Karaokê">
+</div>
+`;
+
+const caraokeMd = `
+![VESTIDO DE SEDA - Teodoro & Sampaio (KARAOKÊ VERSION)](https://i.ytimg.com/vi/O3yD86tBcjk/mqdefault.jpg)
+### VESTIDO DE SEDA - Teodoro & Sampaio (KARAOKÊ VERSION)
+`;
+
+const d = parseCaraokePage(caraokeHtml, 'sertanejo');
+const e = parseCaraokePage(caraokeMd, 'mais-cantadas');
+const nov = sliceNovidades(
+  '<div> topo </div><h2>Novidades</h2><img src="https://i.ytimg.com/vi/nYVgPrnzizA/mqdefault.jpg" alt="Vinculo Nenhum - Mc Davi (Karaokê Version)">'
+);
+const f = parseCaraokePage(nov, 'novidades');
+
+console.log('caraoke html:', JSON.stringify(d));
+console.log('caraoke md  :', JSON.stringify(e));
+console.log('novidades   :', JSON.stringify(f));
+
+if (d.length !== 3) fail(`caraoke html: esperava3, veio ${d.length}`);
+if (d[0].videoId !== 'tfhwXKd1W_o' || !d[0].title.includes('Evidências')) fail('caraoke item1: ' + JSON.stringify(d[0]));
+if (d[0].category !== 'sertanejo') fail('caraoke categoria: ' + d[0].category);
+if (!d[0].url.includes('youtube.com/watch?v=tfhwXKd1W_o')) fail('caraoke url: ' + d[0].url);
+if (d[2].title !== 'P do Pecado - Karaokê') fail('caraoke alt-only: ' + JSON.stringify(d[2]));
+if (e.length !== 1 || e[0].videoId !== 'O3yD86tBcjk') fail('caraoke md: ' + JSON.stringify(e));
+if (e[0].category !== 'mais-cantadas') fail('caraoke md categoria: ' + e[0].category);
+if (f.length !== 1 || f[0].videoId !== 'nYVgPrnzizA' || f[0].category !== 'novidades') {
+  fail('novidades: ' + JSON.stringify(f));
+}
+
+console.log('✅ parser OK (tvkaraoke listagem/sitemap + caraoke.com.br HTML/markdown/novidades)');

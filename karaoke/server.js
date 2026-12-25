@@ -149,9 +149,11 @@ async function runSync() {
       count: cat.songs.length,
       pagesOk: cat.pagesOk,
       pagesFail: cat.pagesFail,
+      sources: cat.sources || [cat.source],
+      byCategory: cat.byCategory || null,
     };
     syncStatus.lastError = null;
-    console.log(`[sync] catálogo atualizado: ${cat.songs.length} músicas`);
+    console.log(`[sync] catálogo atualizado: ${cat.songs.length} músicas (${(cat.sources || [cat.source]).join(' + ')})`);
   } catch (err) {
     syncStatus.lastError = String((err && err.message) || err);
     console.log(`[sync] falhou (segue o catálogo atual): ${syncStatus.lastError}`);

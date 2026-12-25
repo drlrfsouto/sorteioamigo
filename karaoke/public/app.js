@@ -6,16 +6,21 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const $$ = (sel, el = document) => Array.from(el.querySelectorAll(sel));
 
 const CAT_ROWS = [
+  { key: 'mais-cantadas', label: '🏆 Mais cantadas' },
+  { key: 'novidades', label: '🆕 Novidades' },
   { key: 'top', label: '🔥 Top da casa' },
-  { key: 'novas', label: '🆕 Novas no ar' },
-  { key: 'destaque', label: '⭐ Em destaque' },
+  { key: 'sertanejo', label: '🤠 Sertanejo' },
+  { key: 'pagode', label: '🕺 Pagode' },
+  { key: 'samba', label: '🥁 Samba' },
+  { key: 'forro', label: '🪗 Forró' },
+  { key: 'mpb', label: '🎼 MPB' },
+  { key: 'rock', label: '🎸 Rock' },
   { key: 'nacionais', label: '🇧🇷 Nacionais' },
   { key: 'internacionais', label: '🌍 Internacionais' },
-  { key: 'latinas', label: '💃 Portuguesas, Espanholas & Latinas' },
   { key: 'gospel', label: '🙏 Gospel' },
-  { key: 'asiaticas', label: '🌸 Asiáticas' },
+  { key: 'romantica', label: '💕 Românticas' },
+  { key: 'anos90', label: '📺 Anos 90' },
   { key: 'catalogo', label: '🎵 Todo o catálogo' },
-  { key: 'varias', label: '🎵 Mais músicas' },
 ];
 
 const SCORE_SECONDS = 12; // tempo da tela de nota antes da próxima
