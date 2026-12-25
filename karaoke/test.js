@@ -172,6 +172,18 @@ if (judge('Evidências (Official Music Video)', 'ChitaozinhoVEVO') !== 'bad')
   fail('verify: VEVO/official deveria ser bad');
 if (judge('Evidências (Ao Vivo)', 'Chitãozinho & Xororó') !== 'bad')
   fail('verify: ao vivo deveria ser bad');
+if (judge('Traficante do Amor (Ao Vivo)', 'Wanderley Andrade - Topic') !== 'bad')
+  fail('verify: canal "- Topic" deveria ser bad');
+if (judge('Complicada', 'Banda Quero Mais - Topic') !== 'bad')
+  fail('verify: canal "- Topic" (sem pista no título) deveria ser bad');
+if (judge('SÃO AMORES 2', 'Banda Quero Mais Oficial') !== 'bad')
+  fail('verify: canal "Oficial" deveria ser bad');
+if (judge('Zap Zum (Official Live Performance)', 'Pabllo Vittar') !== 'bad')
+  fail('verify: official live performance deveria ser bad');
+if (judge('Tal Música', 'Karaokê Brasil Oficial') !== 'ok')
+  fail('verify: canal de karaokê com "Oficial" deve continuar ok');
+if (judge('Banda Calypso no Hangar - Dançando Calypso', 'Aleef Cardoso') !== 'unknown')
+  fail('verify: show gravado sem pista fica unknown (blocklist resolve)');
 if (judge('Evidências', 'Chitãozinho & Xororó') !== 'unknown')
   fail('verify: sem pista deveria ser unknown');
 if (judge('Karaokê ao vivo na festa', 'Canal X') !== 'ok')

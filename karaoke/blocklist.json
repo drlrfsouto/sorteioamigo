@@ -1,4 +1,30 @@
 {
   "note": "IDs do YouTube que NUNCA devem entrar no catálogo (vídeo cantado, clipe, versão errada, erro de fonte). Acrescente o ID em videoIds e publique; o sync e o boot filtram automaticamente.",
-  "videoIds": []
+  "videoIds": [
+    "-OWihrSxhx0",
+    "-QEpH16BIm4",
+    "2YEDV5sANfA",
+    "9n1WfFqECFo",
+    "9nSu0jQIsHg",
+    "AP4qTleGXGM",
+    "B8jAtnxUxUA",
+    "Fepa9dKg7N4",
+    "FpGIy09IXLs",
+    "JKoHG-Uhe0o",
+    "LQoM9ptJZrs",
+    "NwR-QAkD2f4",
+    "NzYfvtODMOo",
+    "RGVJ8sRTcSU",
+    "SLKLfPEMqTA",
+    "TxN9DsjQ-JY",
+    "UgEvoJPppDI",
+    "Uj1WMvy3fgA",
+    "V9wCBHKyWHE",
+    "VLHpY6x_uKQ",
+    "e29JCZ8xjtg",
+    "i4Yy6g-d0HM",
+    "mvNfocJDuS4",
+    "rYonUcSOPrg",
+    "x-GGzi3sFfM"
+  ]
 }

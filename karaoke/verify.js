@@ -18,13 +18,22 @@ const GOOD_RE =
   /karaok|karafun|\bok[eê]\b|playback|instrumental|sem\s*voz|sem\s*vocal|backing\s*track|minus\s*one|sing\s*along|pista\s*de\s*karaok/i;
 
 const BAD_RE =
-  /clipe\s*oficial|v[ií]deo\s*oficial|official\s*(music\s*)?video|lyric\s*video|visuali[sz]er|\bvevo\b|[aá]udio\s*oficial|official\s*audio|\bao\s*vivo\b|\blive\s*(at|in|session)\b|\bshow\s*completo\b|\bdvd\s*completo\b/i;
+  /clipe\s*oficial|v[ií]deo\s*oficial|official\s*(music\s*)?(video|live|audio)|lyric\s*video|visuali[sz]er|\bvevo\b|[aá]udio\s*oficial|\bao\s*vivo\b|\blive\s*(at|in|session)\b|\bshow\s*completo\b|\bdvd\s*completo\b/i;
+
+/**
+ * Canais que entregam gravação pronta, nunca karaokê. "- Topic" são as faixas
+ * oficiais das gravadoras no YouTube Music; "Oficial" é o canal do artista/
+ * produtora (mas "Karaokê ... Oficial" continua valendo, porque o teste de
+ * karaokê vem antes).
+ */
+const BAD_AUTHOR_RE = /-\s*topic\b|\boficial\b|canal\s+das\s+marcantes|atra[çc][ãa]o\s+divulga/i;
 
 /** Decide o que fazer com um vídeo a partir do título e do canal do YouTube. */
 function judge(title, author) {
-  const hay = `${title || ''} ${author || ''}`;
-  if (GOOD_RE.test(hay)) return 'ok';
-  if (BAD_RE.test(hay)) return 'bad';
+  const t = String(title || '');
+  const a = String(author || '');
+  if (GOOD_RE.test(`${t} ${a}`)) return 'ok';
+  if (BAD_RE.test(t) || BAD_AUTHOR_RE.test(a)) return 'bad';
   return 'unknown';
 }
 
@@ -111,4 +120,4 @@ async function runVerify(songs, opts = {}) {
   return { checked, skipped };
 }
 
-module.exports = { judge, oembed, runVerify, setHttpClient, GOOD_RE, BAD_RE };
+module.exports = { judge, oembed, runVerify, setHttpClient, GOOD_RE, BAD_RE, BAD_AUTHOR_RE };

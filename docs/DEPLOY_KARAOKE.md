@@ -71,9 +71,9 @@ canal, sem chave de API) e classifica:
 | veredicto | regra | destino |
 |-----------|-------|---------|
 | `ok` | título ou canal tem karaokê/playback/instrumental/sem voz… | fica |
-| `bad` | clipe oficial, official video, VEVO, ao vivo… (sem termo de karaokê) | **sai** |
+| `bad` | clipe/oficial/VEVO/ao vivo, **canal `- Topic`** (faixa de gravadora) ou canal "Oficial" | **sai** |
 | `gone` | vídeo removido/privado (404 no YouTube) | **sai** |
-| `unknown` | nada indica nem um nem outro | fica (conservador) |
+| `unknown` | nada indica nem um nem outro (ex.: show gravado) | fica — resolva pela blocklist |
 
 Os veredictos ficam em `karaoke/data/verify.json` (cache: cada vídeo é
 conferido uma vez). Depois de cada sync o app confere sozinho os vídeos novos.

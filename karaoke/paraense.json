@@ -2,48 +2,165 @@
   "label": "🇧🇷 Bregas do Pará",
   "note": "v3: O Liberal + playlist marcantes 90 (karaokês). 43 músicas. Vídeos YouTube (embed).",
   "songs": [
-    { "videoId": "S3S4DsexBT0", "title": "Conquista - Wanderley Andrade (Karaokê)", "duration": "03:40" },
-    { "videoId": "9nSu0jQIsHg", "title": "Traficante do Amor - Wanderley Andrade (Ao Vivo)", "duration": "03:31" },
-    { "videoId": "NzYfvtODMOo", "title": "Me Libera - Nelsinho Rodrigues", "duration": "03:04" },
-    { "videoId": "x-GGzi3sFfM", "title": "Gererê - Banda Calypso e Nelsinho Rodrigues (Ao Vivo)", "duration": "03:40" },
-    { "videoId": "-OWihrSxhx0", "title": "Príncipe Negro - Fruto Sensual", "duration": "03:44" },
-    { "videoId": "mvNfocJDuS4", "title": "Está No Ar - Fruto Sensual", "duration": "03:38" },
-    { "videoId": "AP4qTleGXGM", "title": "São Amores - Banda Quero Mais", "duration": "03:21" },
-    { "videoId": "B8jAtnxUxUA", "title": "Complicada - Banda Quero Mais", "duration": "03:20" },
-    { "videoId": "VLHpY6x_uKQ", "title": "Ex Mai Love - Gaby Amarantos", "duration": "03:30" },
-    { "videoId": "i4Yy6g-d0HM", "title": "Xirley - Gaby Amarantos (Vevo Sessions)", "duration": "03:19" },
-    { "videoId": "Fepa9dKg7N4", "title": "Zap Zum - Pabllo Vittar", "duration": "03:00" },
-    { "videoId": "JKoHG-Uhe0o", "title": "Zap Zum - Pabllo Vittar (Ao Vivo)", "duration": "03:15" },
-    { "videoId": "FpGIy09IXLs", "title": "Voando Pro Pará - Joelma", "duration": "03:20" },
-    { "videoId": "e29JCZ8xjtg", "title": "Voando Pro Pará - Joelma (Ao Vivo em São Paulo)", "duration": "03:25" },
-    { "videoId": "V9wCBHKyWHE", "title": "Dançando Calypso - Banda Calypso", "duration": "03:06" },
-    { "videoId": "rYonUcSOPrg", "title": "Dançando Calypso - Banda Calypso (Ao Vivo em Belém)", "duration": "03:20" },
-    { "videoId": "TxN9DsjQ-JY", "title": "Dançando Calypso - Banda Calypso (Ao Vivo em São Paulo)", "duration": "03:06" },
-    { "videoId": "2YEDV5sANfA", "title": "Tchau Pra Você - Banda Calypso", "duration": "03:15" },
-    { "videoId": "UgEvoJPppDI", "title": "Chá de Maracujá - Banda Calypso (Ao Vivo em Belém)", "duration": "03:15" },
-    { "videoId": "LQoM9ptJZrs", "title": "Melô do Ladrão - Wanderley Andrade", "duration": "02:44" },
-    { "videoId": "SLKLfPEMqTA", "title": "Ladrão de Coração - Wanderley Andrade", "duration": "03:30" },
-    { "videoId": "-QEpH16BIm4", "title": "Morena Sereia - Wanderley Andrade", "duration": "03:54" },
-    { "videoId": "RGVJ8sRTcSU", "title": "Foi no Teu Olhar - Banda AR-15", "duration": "03:46" },
-    { "videoId": "9n1WfFqECFo", "title": "Criança Perdida - Bruno e Trio", "duration": "03:26" },
-    { "videoId": "NwR-QAkD2f4", "title": "Amo Você - Banda Os Brothers", "duration": "03:40" },
-    { "videoId": "Uj1WMvy3fgA", "title": "Ela Tá Bêba Doida - Breno Major e Gaby Amarantos", "duration": "03:35" },
-    { "videoId": "353qrp1eEqc", "title": "Oração - Tonny Brasil (Karaokê)", "duration": "03:28" },
-    { "videoId": "nMnjoh3zWDE", "title": "Ponte Aérea - Lima Neto (Karaokê)", "duration": "03:10" },
-    { "videoId": "Ox7wuICqOGc", "title": "De Repente - Lima Neto (Karaokê)", "duration": "03:38" },
-    { "videoId": "PMyOlRo56mM", "title": "Canoeiro - Edilson Moreno (Karaokê)", "duration": "04:33" },
-    { "videoId": "jntHR1YNWaM", "title": "A Cada Segundo - Marcelo Wall (Karaokê)", "duration": "04:27" },
-    { "videoId": "ABwaAYSTRjY", "title": "Don't Cry - Marcelo Wall (Karaokê)", "duration": "03:49" },
-    { "videoId": "diSJFh2tT3o", "title": "Eu Te Amei - Banda Pinta Cuia (Karaokê)", "duration": "03:07" },
-    { "videoId": "sZrxfSn_MYI", "title": "Seu Desprezo - Gerson Thirrê (Karaokê)", "duration": "03:13" },
-    { "videoId": "T6dALH3hLyQ", "title": "Existe Vida Após o Amor - Edson Valle (Karaokê)", "duration": "04:21" },
-    { "videoId": "GxNMcbkJIEs", "title": "Eu Sou Maluca - Banda Remelexo (Karaokê)", "duration": "02:55" },
-    { "videoId": "-5lJ0mPqf70", "title": "Gringo Lindo - Banda Tribus (Karaokê)", "duration": "03:51" },
-    { "videoId": "WypF1Y8rxUM", "title": "Caprichos - Nelsinho Rodrigues (Karaokê)", "duration": "03:14" },
-    { "videoId": "aG92oO60Erk", "title": "Baby Baby - Adilson Ribeiro (Karaokê)", "duration": "04:31" },
-    { "videoId": "--tM7de6N5w", "title": "Isso é Amor - Tonny Brasil (Karaokê)", "duration": "03:25" },
-    { "videoId": "U-aZvxzHgW8", "title": "Louca Saudade - Lenne Bandeira (Karaokê)", "duration": "03:15" },
-    { "videoId": "BwImO6Qlf5U", "title": "My Mistake - Lima Neto (Karaokê)", "duration": "03:31" },
-    { "videoId": "F3XUwoLh48k", "title": "Não Me Deixe Só - Edilson Moreno (Karaokê)", "duration": "03:45" }
+    {
+      "videoId": "S3S4DsexBT0",
+      "title": "Conquista - Wanderley Andrade (Karaokê)",
+      "duration": "03:40"
+    },
+    {
+      "videoId": "mi326QK4Y1I",
+      "title": "Traficante do Amor - Wanderley Andrade (Karaokê)",
+      "duration": "03:31"
+    },
+    {
+      "videoId": "0B87KZ-1b_8",
+      "title": "Me Libera - Nelsinho Rodrigues (Karaokê)",
+      "duration": "03:04"
+    },
+    {
+      "videoId": "Dkamg8iBF_Q",
+      "title": "Gererê - Banda Calypso e Nelsinho Rodrigues (Karaokê)",
+      "duration": "03:40"
+    },
+    {
+      "videoId": "X3C7oHjr2ws",
+      "title": "Príncipe Negro - Fruto Sensual (Karaokê)",
+      "duration": "03:44"
+    },
+    {
+      "videoId": "ThD1sTvRvwI",
+      "title": "Está No Ar - Fruto Sensual (Karaokê)",
+      "duration": "03:38"
+    },
+    {
+      "videoId": "LWjxtDC6SJM",
+      "title": "Melô do Ladrão - Wanderley Andrade (Karaokê)",
+      "duration": "02:44"
+    },
+    {
+      "videoId": "RP5tebNEkeE",
+      "title": "Ladrão de Coração - Wanderley Andrade (Karaokê)",
+      "duration": "03:30"
+    },
+    {
+      "videoId": "NEiagBoKNPw",
+      "title": "Morena Sereia - Wanderley Andrade (Karaokê)",
+      "duration": "03:54"
+    },
+    {
+      "videoId": "353qrp1eEqc",
+      "title": "Oração - Tonny Brasil (Karaokê)",
+      "duration": "03:28"
+    },
+    {
+      "videoId": "nMnjoh3zWDE",
+      "title": "Ponte Aérea - Lima Neto (Karaokê)",
+      "duration": "03:10"
+    },
+    {
+      "videoId": "Ox7wuICqOGc",
+      "title": "De Repente - Lima Neto (Karaokê)",
+      "duration": "03:38"
+    },
+    {
+      "videoId": "PMyOlRo56mM",
+      "title": "Canoeiro - Edilson Moreno (Karaokê)",
+      "duration": "04:33"
+    },
+    {
+      "videoId": "jntHR1YNWaM",
+      "title": "A Cada Segundo - Marcelo Wall (Karaokê)",
+      "duration": "04:27"
+    },
+    {
+      "videoId": "ABwaAYSTRjY",
+      "title": "Don't Cry - Marcelo Wall (Karaokê)",
+      "duration": "03:49"
+    },
+    {
+      "videoId": "diSJFh2tT3o",
+      "title": "Eu Te Amei - Banda Pinta Cuia (Karaokê)",
+      "duration": "03:07"
+    },
+    {
+      "videoId": "sZrxfSn_MYI",
+      "title": "Seu Desprezo - Gerson Thirrê (Karaokê)",
+      "duration": "03:13"
+    },
+    {
+      "videoId": "T6dALH3hLyQ",
+      "title": "Existe Vida Após o Amor - Edson Valle (Karaokê)",
+      "duration": "04:21"
+    },
+    {
+      "videoId": "GxNMcbkJIEs",
+      "title": "Eu Sou Maluca - Banda Remelexo (Karaokê)",
+      "duration": "02:55"
+    },
+    {
+      "videoId": "-5lJ0mPqf70",
+      "title": "Gringo Lindo - Banda Tribus (Karaokê)",
+      "duration": "03:51"
+    },
+    {
+      "videoId": "WypF1Y8rxUM",
+      "title": "Caprichos - Nelsinho Rodrigues (Karaokê)",
+      "duration": "03:14"
+    },
+    {
+      "videoId": "aG92oO60Erk",
+      "title": "Baby Baby - Adilson Ribeiro (Karaokê)",
+      "duration": "04:31"
+    },
+    {
+      "videoId": "--tM7de6N5w",
+      "title": "Isso é Amor - Tonny Brasil (Karaokê)",
+      "duration": "03:25"
+    },
+    {
+      "videoId": "U-aZvxzHgW8",
+      "title": "Louca Saudade - Lenne Bandeira (Karaokê)",
+      "duration": "03:15"
+    },
+    {
+      "videoId": "BwImO6Qlf5U",
+      "title": "My Mistake - Lima Neto (Karaokê)",
+      "duration": "03:31"
+    },
+    {
+      "videoId": "F3XUwoLh48k",
+      "title": "Não Me Deixe Só - Edilson Moreno (Karaokê)",
+      "duration": "03:45"
+    },
+    {
+      "videoId": "sgJ0bAmsP88",
+      "title": "Dançando Calypso - Banda Calypso (Karaokê)",
+      "duration": "03:32"
+    },
+    {
+      "videoId": "sKTQePVwJhU",
+      "title": "Voando pro Pará - Joelma (Karaokê)",
+      "duration": "03:27"
+    },
+    {
+      "videoId": "PtOHPo3bbG4",
+      "title": "A Lua Me Traiu - Banda Calypso (Karaokê)",
+      "duration": "03:44"
+    },
+    {
+      "videoId": "ii28NizJeOc",
+      "title": "Ela Tá Beba Doida - Gaby Amarantos (Karaokê)",
+      "duration": "02:52"
+    },
+    {
+      "videoId": "MdF-FvALYHQ",
+      "title": "Ex Mai Love - Gaby Amarantos (Karaokê)",
+      "duration": "03:08"
+    },
+    {
+      "videoId": "FPC90mohx-Q",
+      "title": "Cheiro do Pará - Banda Calypso (Karaokê)",
+      "duration": "03:20"
+    }
   ]
 }
