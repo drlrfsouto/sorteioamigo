@@ -20,7 +20,10 @@ const CAT_ROWS = [
   { key: 'internacionais', label: '🌍 Internacionais' },
   { key: 'gospel', label: '🙏 Gospel' },
   { key: 'romantica', label: '💕 Românticas' },
+  { key: 'anos80', label: '📼 Anos 80' },
   { key: 'anos90', label: '📺 Anos 90' },
+  { key: 'infantil', label: '🧒 Infantil' },
+  { key: 'natal', label: '🎄 Natal & Réveillon' },
   { key: 'catalogo', label: '🎵 Todo o catálogo' },
 ];
 

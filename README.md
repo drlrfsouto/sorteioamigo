@@ -30,7 +30,7 @@ node server.js        # ou: npm start
 
 O repositório também contém um **karaokê** completo (`karaoke/`):
 
-- Catálogo sincronizado com tvkaraoke.com.br (vídeos via embed do YouTube)
+- Catálogo sincronizado com tvkaraoke.com.br, caraoke.com.br e kar4oke.com (vídeos via embed do YouTube)
 - Visual tipo streaming na TV: busca, favoritos, 🎲 Me surpreenda
 - **Fila ao vivo com QR code** — os convidados pedem pelo celular
 - **Nota da plateia** no celular com animação na TV

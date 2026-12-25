@@ -4,6 +4,7 @@
  * Sincronização do catálogo com:
  *  1) tvkaraoke.com.br — listagens + video-sitemaps (catálogo completo)
  *  2) caraoke.com.br — listas atuais (ranking diário), estilos e acervo
+ *  3) kar4oke.com — listas públicas por estilo + artistas mais cantados
  *
  * Guardamos apenas metadados + ID do YouTube; os vídeos tocam via embed.
  */
@@ -398,11 +399,243 @@ async function syncCaraoke(log, byId, stats) {
   }
 }
 
+// ---------------------------------------------------------------- kar4oke.com
+
+const KAR4OKE = 'https://kar4oke.com';
+
+/**
+ * Listas públicas do kar4oke.com (pt-br). O robots.txt deles permite `/`
+ * (só bloqueia `/api/`, que NÃO usamos): pegamos as mesmas páginas que o
+ * Google indexa. A home (índice 0) também fornece os artistas mais cantados.
+ */
+const K4_LISTS = [
+  { url: '/pt-br/karaoke', category: 'mais-cantadas' },
+  { url: '/pt-br/musicas-para-cantar-no-karaoke', category: 'mais-cantadas' },
+  { url: '/pt-br/musicas-para-cantar-em-dupla', category: 'mais-cantadas' },
+  { url: '/pt-br/karaoke-com-pontuacao', category: 'mais-cantadas' },
+  { url: '/pt-br/karaoke-sertanejo', category: 'sertanejo' },
+  { url: '/pt-br/karaoke-pagode', category: 'pagode' },
+  { url: '/pt-br/karaoke-gospel', category: 'gospel' },
+  { url: '/pt-br/karaoke-mpb', category: 'mpb' },
+  { url: '/pt-br/karaoke-rock-nacional', category: 'rock' },
+  { url: '/pt-br/karaoke-internacional', category: 'internacionais' },
+  { url: '/pt-br/karaoke-forro', category: 'forro' },
+  { url: '/pt-br/karaoke-infantil', category: 'infantil' },
+  { url: '/pt-br/karaoke-anos-80', category: 'anos80' },
+  { url: '/pt-br/karaoke-de-natal', category: 'natal' },
+  { url: '/pt-br/musicas-de-ano-novo', category: 'natal' },
+];
+
+/** Teto de páginas de artista por sync (vêm dos artistas da home). */
+const K4_MAX_ARTISTS = 80;
+
+/** JSON-LD ItemList (as páginas publicam) → caminho → "Título – Artista". */
+function parseKar4okeLd(html) {
+  const map = new Map();
+  const lists = [];
+  const collect = (node) => {
+    if (!node || typeof node !== 'object') return;
+    if (Array.isArray(node)) return node.forEach(collect);
+    const t = node['@type'];
+    if (t === 'ItemList' || (Array.isArray(t) && t.includes('ItemList'))) lists.push(node);
+    for (const k of Object.keys(node)) collect(node[k]);
+  };
+  const scripts = html.matchAll(/<script[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi);
+  for (const m of scripts) {
+    try { collect(JSON.parse(m[1].trim())); } catch { /* json inválido — segue sem */ }
+  }
+  for (const list of lists) {
+    for (const el of list.itemListElement || []) {
+      const url = (el && (el.url || (el.item && el.item.url))) || '';
+      const name = (el && (el.name || (el.item && el.item.name))) || '';
+      if (!url || !name) continue;
+      try {
+        const path = new URL(url, KAR4OKE).pathname.replace(/\/+$/, '');
+        map.set(path, decodeEntities(String(name)).trim());
+      } catch { /* url inválida */ }
+    }
+  }
+  return map;
+}
+
+/** Texto de item de lista: tira "N versões" e desgruda Maiúsculas coladas. */
+function k4CleanText(s) {
+  return decodeEntities(String(s || ''))
+    .replace(/^[•·\s]+/, '')
+    .replace(/\s*\d+\s*vers(ões|oes)?\s*$/i, '')
+    .replace(/([a-zà-ú)\]?!]) ?([A-ZÀ-Ú])/g, '$1 $2')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/** Links de artista (1 segmento) numa página: /pt-br/karaoke/{artista}. */
+function kar4okeArtistSlugs(html) {
+  const re = /\/pt-br\/karaoke\/([^/"'?#]+)\/?["'#?)\s>]/g;
+  const out = [];
+  let m;
+  while ((m = re.exec(html))) out.push(m[1]);
+  return out;
+}
+
+/**
+ * Extrai músicas de uma página do kar4oke.com (home, lista ou artista).
+ * Aceita HTML cru (produção) ou markdown (fetch de teste): cada item tem
+ * miniatura do YouTube perto de um link /pt-br/karaoke/{artista}/{musica}.
+ * Título: JSON-LD → texto do link → alt → slug da URL.
+ */
+function parseKar4okePage(html, category) {
+  const songs = [];
+  const seen = new Set();
+  const ld = parseKar4okeLd(html);
+  const abs = (u) => { try { return new URL(u, KAR4OKE).href; } catch { return ''; } };
+  const isSongUrl = (u) => {
+    try { return /^\/pt-br\/karaoke\/[^/]+\/[^/]+\/?$/.test(new URL(u, KAR4OKE).pathname); }
+    catch { return false; }
+  };
+  const pathOf = (u) => { try { return new URL(u).pathname.replace(/\/+$/, ''); } catch { return ''; } };
+
+  // Miniatura/ID do YouTube em várias formas: URL normal, URL-encoded
+  // (Next.js `/_next/image?url=...`), embed, watch e youtu.be.
+  const THUMB =
+    /(?:i\.ytimg\.com|img\.youtube\.com)(?:\/|%2F|\\\\\/)(?:vi|vi_webp)(?:\/|%2F|\\\\\/)([A-Za-z0-9_-]{11})|(?:youtube(?:-nocookie)?\.com)(?:\/|%2F)(?:embed|watch)(?:\/|%2F|%3Fv%3D|\?v=)([A-Za-z0-9_-]{11})|youtu\.be(?:\/|%2F)([A-Za-z0-9_-]{11})/g;
+  const HREF = /href=["']((?:https?:\/\/kar4oke\.com)?\/pt-br\/karaoke\/[^"'\s]+\/[^"'\s]+)["']/g;
+
+  let m;
+  THUMB.lastIndex = 0;
+  while ((m = THUMB.exec(html))) {
+    const videoId = m[1] || m[2] || m[3];
+    if (!videoId) continue;
+    if (seen.has(videoId)) continue;
+    const thumbEnd = m.index + m[0].length;
+
+    let songUrl = null;
+    let text = '';
+
+    // markdown: ![](thumb)TEXTO](url) — o ")" fecha a imagem
+    const imgEnd = html.indexOf(')', thumbEnd);
+    if (imgEnd > 0 && imgEnd - thumbEnd < 300) {
+      const br = html.indexOf('](', imgEnd);
+      if (br > 0 && br - imgEnd < 600) {
+        const uEnd = html.indexOf(')', br + 2);
+        if (uEnd > br && isSongUrl(html.slice(br + 2, uEnd))) {
+          songUrl = html.slice(br + 2, uEnd);
+          text = html.slice(imgEnd + 1, br);
+        }
+      }
+    }
+
+    if (!songUrl) {
+      // HTML: a âncora envolve a img (href antes) — senão, o link mais próximo depois
+      const before = html.slice(Math.max(0, m.index - 900), m.index);
+      HREF.lastIndex = 0;
+      let b;
+      let last = null;
+      while ((b = HREF.exec(before))) last = b;
+      const after = html.slice(thumbEnd, thumbEnd + 300);
+      HREF.lastIndex = 0;
+      const a = HREF.exec(after);
+      const cand = (last && last[1]) || (a && a[1]);
+      if (cand && isSongUrl(cand)) songUrl = cand;
+      const gt = html.indexOf('>', thumbEnd);
+      if (gt > 0 && gt - thumbEnd < 400) {
+        let end = html.indexOf('</a>', gt);
+        if (end < 0 || end - gt > 600) end = gt + 600;
+        text = stripTags(html.slice(gt + 1, end));
+      }
+    }
+
+    if (!songUrl) continue;
+    const url = abs(songUrl);
+    const path = pathOf(url);
+    let title = (path && ld.get(path)) || '';
+    if (!title) {
+      title = k4CleanText(text);
+      if (/^(cantar agora|grátis com|ver todas|todas as|baixe o app)/i.test(title)) title = '';
+    }
+    if (!title) {
+      const ts = html.lastIndexOf('<', m.index);
+      const te = html.indexOf('>', thumbEnd);
+      if (ts >= 0 && te > ts && te - ts < 400) {
+        const al = attr(html.slice(ts, te + 1), 'alt');
+        if (al) title = decodeEntities(al).trim();
+      }
+    }
+    if (!title) title = titleFromSlug(url);
+    if (!title || title.length < 2) continue;
+
+    seen.add(videoId);
+    songs.push({ videoId, title: title.slice(0, 160), url, duration: '', category });
+  }
+  return songs;
+}
+
+/**
+ * kar4oke.com: listas públicas (gênero/ocasião) + páginas dos artistas
+ * mais cantados da home. Só HTML público — a API deles está bloqueada
+ * no robots.txt e não é usada.
+ */
+async function syncKar4oke(log, byId, stats) {
+  const merge = (songs) => {
+    let added = 0;
+    for (const s of songs) {
+      if (!byId.has(s.videoId)) { byId.set(s.videoId, s); added++; }
+    }
+    return added;
+  };
+
+  log(`sync: kar4oke.com — ${K4_LISTS.length} listas + artistas (top ${K4_MAX_ARTISTS})`);
+  let slugs = [];
+  let total = 0;
+
+  for (let i = 0; i < K4_LISTS.length; i++) {
+    const src = K4_LISTS[i];
+    try {
+      const html = await fetchText(KAR4OKE + src.url, 20000);
+      stats.ok++;
+      const songs = parseKar4okePage(html, src.category);
+      const added = merge(songs);
+      total += added;
+      if (songs.length) log(`sync: kar4oke ${src.url} → ${songs.length} (${added} novas)`);
+      if (i === 0) slugs = [...new Set(kar4okeArtistSlugs(html))].slice(0, K4_MAX_ARTISTS);
+    } catch (e) {
+      stats.fail++;
+      log(`sync: kar4oke falhou ${src.url}: ${e && e.message}`);
+    }
+    await sleep(280);
+  }
+
+  if (slugs.length) {
+    log(`sync: kar4oke artistas: ${slugs.length} páginas`);
+    for (let i = 0; i < slugs.length; i++) {
+      try {
+        const html = await fetchText(`${KAR4OKE}/pt-br/karaoke/${slugs[i]}`, 20000);
+        stats.ok++;
+        total += merge(parseKar4okePage(html, 'mais-cantadas'));
+      } catch (e) {
+        stats.fail++;
+        if (i === 0) log(`sync: kar4oke artista falhou: ${e && e.message}`);
+      }
+      if ((i + 1) % 20 === 0) log(`sync: kar4oke artistas ${i + 1}/${slugs.length}`);
+      await sleep(280);
+    }
+    log(`sync: kar4oke artistas concluídos: ${slugs.length}`);
+  }
+
+  if (!total) {
+    log(
+      'sync: kar4oke — 0 músicas reconhecidas (o HTML pode ter mudado; ' +
+        'abra uma das listas no navegador para conferir)'
+    );
+  }
+  log(`sync: kar4oke.com → ${total} novas`);
+}
+
 /**
  * Catálogo consolidado:
  *  1) listagens tvkaraoke (categorias do site)
  *  2) caraoke.com.br (listas atuais + estilos + acervo)
- *  3) video-sitemaps tvkaraoke (preenchem o resto)
+ *  3) kar4oke.com (listas por estilo + artistas mais cantados)
+ *  4) video-sitemaps tvkaraoke (preenchem o resto)
  */
 async function syncCatalog(log = console.log) {
   const byId = new Map();
@@ -442,7 +675,15 @@ async function syncCatalog(log = console.log) {
   }
   const afterCaraoke = byId.size;
 
-  //3) video-sitemaps tvkaraoke (catálogo completo; arquivos grandes)
+  //3) kar4oke.com (listas + artistas) — depois do caroke e antes dos
+  //    video-sitemaps: não disputa as categorias que eles já preenchem.
+  try {
+    await syncKar4oke(log, byId, stats);
+  } catch (e) {
+    log(`sync: kar4oke.com indisponível: ${e && e.message}`);
+  }
+
+  //4) video-sitemaps tvkaraoke (catálogo completo; arquivos grandes)
   try {
     const idx = await fetchText(TVK + '/video-sitemap-index.xml', 30000);
     const files = [...idx.matchAll(/<loc>([^<]*video-sitemap-\d+\.xml)<\/loc>/g)].map((m) =>
@@ -476,8 +717,8 @@ async function syncCatalog(log = console.log) {
   }
 
   return {
-    source: 'tvkaraoke.com.br+caraoke.com.br',
-    sources: ['tvkaraoke.com.br', 'caraoke.com.br'],
+    source: 'tvkaraoke.com.br+caraoke.com.br+kar4oke.com',
+    sources: ['tvkaraoke.com.br', 'caraoke.com.br', 'kar4oke.com'],
     syncedAt: new Date().toISOString(),
     pagesOk: stats.ok,
     pagesFail: stats.fail,
@@ -493,6 +734,8 @@ module.exports = {
   parsePage,
   parseVideoSitemap,
   parseCaraokePage,
+  parseKar4okePage,
+  kar4okeArtistSlugs,
   sliceNovidades,
   sources: tvkSources,
   caraokeSources,

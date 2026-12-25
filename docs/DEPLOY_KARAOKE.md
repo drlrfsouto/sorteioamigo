@@ -64,8 +64,8 @@ com animação e confete, atalhos de teclado
 
 ## Catálogo
 
-- No primeiro boot, o servidor tenta **sincronizar com tvkaraoke.com.br**
-  (home, top, novas e categorias). Isso roda **no seu ZimaOS**, de madrugada
+- No primeiro boot, o servidor tenta **sincronizar com tvkaraoke.com.br,
+  caraoke.com.br e kar4oke.com** (listas, estilos e artistas). Isso roda **no seu ZimaOS**, de madrugada
   e a cada 12h.
 - Se a sincronização falhar, o app usa o **catálogo local** (amostra) — e o
   rodapé avisa.

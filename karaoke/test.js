@@ -1,7 +1,7 @@
 'use strict';
 /* Teste rápido do parser do catálogo: node test.js */
 
-const { parsePage, parseVideoSitemap, parseCaraokePage, sliceNovidades } = require('./sync');
+const { parsePage, parseVideoSitemap, parseCaraokePage, parseKar4okePage, kar4okeArtistSlugs, sliceNovidades } = require('./sync');
 
 const htmlDouble = `
 <div><span>03:11</span>
@@ -113,4 +113,46 @@ if (f.length !== 1 || f[0].videoId !== 'nYVgPrnzizA' || f[0].category !== 'novid
   fail('novidades: ' + JSON.stringify(f));
 }
 
-console.log('✅ parser OK (tvkaraoke listagem/sitemap + caraoke.com.br HTML/markdown/novidades)');
+
+// ---------------------------------------------------------------- kar4oke.com
+
+const k4Html = `<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"ItemList","name":"Sertanejo mais cantado","itemListElement":[{"position":1,"url":"https://kar4oke.com/pt-br/karaoke/simone-mendes/erro-gostoso","name":"Erro Gostoso – Simone Mendes"},{"position":2,"url":"https://kar4oke.com/pt-br/karaoke/chitaozinho-xororo/evidencias-com-solos-de-guitarra","name":"Evidências (com Solos De Guitarra) – Chitãozinho &amp; Xororó"}]}]}</script>
+<ul>
+<li><a href="https://kar4oke.com/pt-br/karaoke/simone-mendes/erro-gostoso"><img src="https://i.ytimg.com/vi/Mr1MinMxUec/mqdefault.jpg" alt="" loading="lazy"><span>Erro Gostoso</span><span>Simone Mendes</span><span>17 versões</span></a></li>
+<li><a href="/pt-br/karaoke/chitaozinho-xororo/evidencias-com-solos-de-guitarra"><img src="https://i.ytimg.com/vi/CeVLAktQAPA/mqdefault.jpg" alt=""><span>Evidências (com Solos De Guitarra)</span><span>Chitãozinho &amp; Xororó</span><span>23 versões</span></a></li>
+<li><a href="/pt-br/karaoke/legiao-urbana">Legião Urbana</a></li>
+</ul>`;
+const k4a = parseKar4okePage(k4Html, 'sertanejo');
+if (k4a.length !== 2) fail(`kar4oke: esperava 2 (âncora sem img não conta), veio ${k4a.length}`);
+if (k4a[0].videoId !== 'Mr1MinMxUec') fail(`kar4oke: videoId ${k4a[0].videoId}`);
+if (k4a[0].title !== 'Erro Gostoso – Simone Mendes') fail(`kar4oke: título JSON-LD "${k4a[0].title}"`);
+if (k4a[0].category !== 'sertanejo' || k4a[0].duration !== '') fail('kar4oke: category/duration');
+if (!k4a[0].url.startsWith('https://kar4oke.com/pt-br/karaoke/simone-mendes/erro-gostoso')) fail(`kar4oke: url ${k4a[0].url}`);
+if (k4a[1].title !== 'Evidências (com Solos De Guitarra) – Chitãozinho & Xororó') fail(`kar4oke: decodeEntities no JSON-LD "${k4a[1].title}"`);
+if (!k4a[1].url.startsWith('https://kar4oke.com/')) fail(`kar4oke: url relativa não absoluta: ${k4a[1].url}`);
+
+const k4Html2 = `<div>
+<a href='https://kar4oke.com/pt-br/karaoke/xuxa/lua-de-cristal'><img src='https://i.ytimg.com/vi/ZHGOR0yn_jI/mqdefault.jpg' alt=''><span>Lua De Cristal</span><span>Xuxa</span><span>2 versões</span></a>
+<a href="/pt-br/karaoke/balao-magico/superfantastico"><img src="https://i.ytimg.com/vi/9Bho-k7PGq0/mqdefault.jpg" alt="">SuperfantásticoBalao Magico2 versões</a>
+</div>`;
+const k4b = parseKar4okePage(k4Html2, 'infantil');
+if (k4b.length !== 2) fail(`kar4oke s/ JSON-LD: esperava 2, veio ${k4b.length}`);
+if (k4b[0].title !== 'Lua De Cristal Xuxa') fail(`kar4oke texto do link "${k4b[0].title}"`);
+if (k4b[1].title !== 'Superfantástico Balao Magico') fail(`kar4oke desgruda maiúsculas "${k4b[1].title}"`);
+if (k4b[1].videoId !== '9Bho-k7PGq0' || k4b[1].category !== 'infantil') fail('kar4oke: vídeo/categoria');
+
+const k4Md = `- [![](https://i.ytimg.com/vi/3qz9hY3aW7g/mqdefault.jpg)BorboletasAvioes Do Forro3 versões](https://kar4oke.com/pt-br/karaoke/avioes-do-forro/borboletas)`;
+const k4c = parseKar4okePage(k4Md, 'forro');
+if (k4c.length !== 1) fail(`kar4oke markdown: esperava 1, veio ${k4c.length}`);
+if (k4c[0].title !== 'Borboletas Avioes Do Forro') fail(`kar4oke markdown título "${k4c[0].title}"`);
+if (k4c[0].url !== 'https://kar4oke.com/pt-br/karaoke/avioes-do-forro/borboletas') fail(`kar4oke markdown url ${k4c[0].url}`);
+
+const k4Enc = `<a href="/pt-br/karaoke/ana-castela/solteiro-forcado"><img src="/_next/image?url=https%3A%2F%2Fi.ytimg.com%2Fvi%2FkQ2ZtX0aP4A%2Fmqdefault.jpg&w=96&q=75" alt=""><span>Solteiro Forçado</span><span>Ana Castela</span><span>4 versões</span></a>`;
+const k4d = parseKar4okePage(k4Enc, 'sertanejo');
+if (k4d.length !== 1 || k4d[0].videoId !== 'kQ2ZtX0aP4A') fail(`kar4oke url-encoded: ${JSON.stringify(k4d)}`);
+if (k4d[0].title !== 'Solteiro Forçado Ana Castela') fail(`kar4oke url-encoded título "${k4d[0].title}"`);
+
+const k4Slugs = kar4okeArtistSlugs(k4Html);
+if (!k4Slugs.includes('legiao-urbana')) fail(`kar4oke artistas: ${JSON.stringify(k4Slugs)}`);
+
+console.log('✅ parser OK (tvkaraoke listagem/sitemap + caraoke.com.br + kar4oke.com HTML/markdown/novidades)');
