@@ -78,25 +78,52 @@ function loadParaense() {
 }
 
 // Curadoria 🇧🇷 Bregas do Pará: sobrescreve category dos IDs seed para a linha dedicada
-function mergeParaense(cat) {
-  const curated = loadParaense();
-  if (!curated || !Array.isArray(curated.songs) || !curated.songs.length) return cat;
-  const byId = new Map((cat.songs || []).map((s) => [s.videoId, s]));
-  for (const s of curated.songs) {
-    if (!s || !s.videoId) continue;
-    const song = {
-      videoId: s.videoId,
-      title: s.title || s.videoId,
-      category: 'paraense',
-      duration: s.duration || '',
-      url: `https://www.youtube.com/watch?v=${s.videoId}`,
-    };
-    byId.set(song.videoId, song);
+/** Playlists curadas à mão (karaoke/playlists.json), cada uma com sua linha. */
+function loadPlaylists() {
+  const raw = loadJson(path.join(ROOT, 'playlists.json'));
+  const lists = raw && Array.isArray(raw.playlists) ? raw.playlists : [];
+  return lists.filter((p) => p && p.category && Array.isArray(p.songs) && p.songs.length);
+}
+
+/**
+ * Mescla a curadoria (paraense.json + playlists.json) no catálogo, forçando a
+ * categoria de cada lista. Curadoria vence o que veio das fontes.
+ */
+function mergeCuradoria(cat) {
+  const paraense = loadParaense();
+  const listas = [];
+  if (paraense && Array.isArray(paraense.songs) && paraense.songs.length) {
+    listas.push({ category: 'paraense', songs: paraense.songs });
   }
-  cat.songs = [...byId.values()];
-  if (!cat.source) cat.source = 'curadoria';
+  for (const p of loadPlaylists()) listas.push({ category: p.category, songs: p.songs });
+  if (!listas.length) return cat;
+
+  const byId = new Map((cat.songs || []).map((s) => [s.videoId, s]));
+  const aplicados = new Set(); // a 1ª lista que traz a música fica com ela
+  let total = 0;
+  for (const lista of listas) {
+    for (const s of lista.songs) {
+      if (!s || !s.videoId || aplicados.has(s.videoId)) continue;
+      aplicados.add(s.videoId);
+      byId.set(s.videoId, {
+        videoId: s.videoId,
+        title: s.title || s.videoId,
+        category: lista.category,
+        duration: s.duration || '',
+        url: `https://www.youtube.com/watch?v=${s.videoId}`,
+      });
+      total++;
+    }
+  }
+  if (total) {
+    cat.songs = [...byId.values()];
+    if (!cat.source) cat.source = 'curadoria';
+  }
   return cat;
 }
+
+/** compatibilidade com o nome antigo */
+const mergeParaense = mergeCuradoria;
 
 // ---- verificação: "isto é karaokê de verdade?"
 // Guarda o veredicto por videoId em data/verify.json (sobrevive ao sync) e

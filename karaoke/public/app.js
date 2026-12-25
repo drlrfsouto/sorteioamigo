@@ -7,6 +7,7 @@ const $$ = (sel, el = document) => Array.from(el.querySelectorAll(sel));
 
 const CAT_ROWS = [
   { key: 'paraense', label: '🇧🇷 Bregas do Pará' },
+  { key: 'marcantes', label: '🔥 Marcantes' },
   { key: 'mais-cantadas', label: '🏆 Mais cantadas' },
   { key: 'novidades', label: '🆕 Novidades' },
   { key: 'top', label: '🔥 Top da casa' },

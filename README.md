@@ -33,6 +33,7 @@ O repositório também contém um **karaokê** completo (`karaoke/`):
 - Catálogo sincronizado com tvkaraoke.com.br, caraoke.com.br e kar4oke.com (vídeos via embed do YouTube)
 - Visual tipo streaming na TV: busca, favoritos, 🎲 Me surpreenda
 - **Só karaokê**: cada vídeo é checado no YouTube (título/canal) e clipes/vídeos cantados saem do catálogo
+- **Linhas curadas** (`paraense.json` + `playlists.json`): bregas do Pará e playlists de karaokê escolhidas à mão
 - **Fila ao vivo com QR code** — os convidados pedem pelo celular
 - **Nota da plateia** no celular com animação na TV
 - Atalhos: `Espaço`, `N`, `F`, `A`, `Q`, `R`, `S`

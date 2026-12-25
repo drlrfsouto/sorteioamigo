@@ -62,6 +62,19 @@ Recursos: busca, favoritos (❤), fila com “quem canta”, ordenar/remover,
 com animação e confete, atalhos de teclado
 (`Espaço`, `N`, `F`, `A`, `Q`, `R`, `S`).
 
+## Linhas curadas (playlists)
+
+Duas formas de trazer repertório escolhido à mão, ambas versionadas no repo:
+
+- `karaoke/paraense.json` → linha **🇧🇷 Bregas do Pará** (categoria `paraense`)
+- `karaoke/playlists.json` → uma linha por playlist (categoria própria). Já vem
+  com **🔥 Marcantes** (`category: "marcantes"`, 39 karaokês da playlist
+  "Karaokê melody marcantes").
+
+Para acrescentar outra playlist: copie o bloco, troque `id`/`name`/`category`,
+liste `{ videoId, title }` e inclua a linha em `CAT_ROWS` (`karaoke/public/app.js`).
+A curadoria vence as fontes e não é sobrescrita pelo sync.
+
 ## Só karaokê (verificação dos vídeos)
 
 As fontes às vezes entregam **vídeo cantado** (clipe, ao vivo, VEVO) em vez de
