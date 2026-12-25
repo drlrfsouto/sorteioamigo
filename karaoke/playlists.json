@@ -7,45 +7,264 @@
       "category": "marcantes",
       "url": "https://www.youtube.com/playlist?list=PL9I_KvbA_GF8t-GHJqZepaHzU3bMHIwZa",
       "songs": [
-        { "videoId": "9MmpyX-cuMs", "title": "Amor pra Recordar - Banda Ar-15", "duration": "" },
-        { "videoId": "HrQR_0FoDNI", "title": "A Distância - Banda Os Brothers", "duration": "" },
-        { "videoId": "0klYywLRos8", "title": "Olha Bem pra Mim - Viviane Batidão", "duration": "" },
-        { "videoId": "DxARrQ6HIXk", "title": "Anjo Lindo - Banda Mega Pop Show", "duration": "" },
-        { "videoId": "BNrVEk-9x0I", "title": "Eu Amo Você - Banda Os Brothers", "duration": "" },
-        { "videoId": "_ewpuRZNNg4", "title": "Criança Perdida - Bruno e Trio", "duration": "" },
-        { "videoId": "sdIg7fIQYIM", "title": "Imagem do Prazer - Banda Mega Pop Show", "duration": "" },
-        { "videoId": "-0kzUK08gRc", "title": "Tarde Demais - Banda Sayonara", "duration": "" },
-        { "videoId": "bWp0daZa68A", "title": "Fogo e Paixão - Banda Sayonara", "duration": "" },
-        { "videoId": "MkQZaD0Ta8Q", "title": "Só Mais Uma Chance - Banda M'Synck", "duration": "" },
-        { "videoId": "Q05f7Sx6_t0", "title": "Nossa História de Amor - Banda Mega Pop Show", "duration": "" },
-        { "videoId": "FRRhFLw4M0E", "title": "Volta Meu Amor - Banda Sayonara", "duration": "" },
-        { "videoId": "V1szhjN1z5E", "title": "Viver de Ilusão - Ruth Etty", "duration": "" },
-        { "videoId": "6vwO_FSeDqI", "title": "Palavras - Marcelo Wall", "duration": "" },
-        { "videoId": "BwImO6Qlf5U", "title": "My Mistake (Meu Erro) - Lima Neto", "duration": "" },
-        { "videoId": "oSYKsJ3u97s", "title": "Fica Comigo - Banda Badalação", "duration": "" },
-        { "videoId": "1wUPovSS2Og", "title": "Um Drink no Bar - Banda Conexão.com", "duration": "" },
-        { "videoId": "9rgr4KJmMLA", "title": "24 Horas Super Pop - Bruno e Trio", "duration": "" },
-        { "videoId": "uQpc_LOJKE0", "title": "Grito Seu Nome - Viviane Batidão", "duration": "" },
-        { "videoId": "9xzTBDrjxFE", "title": "Nada É para Sempre - Jorginho Barros", "duration": "" },
-        { "videoId": "nMnjoh3zWDE", "title": "Ponte Aérea - Lima Neto", "duration": "" },
-        { "videoId": "fkUaMcTADCg", "title": "Não Devo Nada a Ninguém - Conde Só Brega", "duration": "" },
-        { "videoId": "zmAnLVV7D1U", "title": "Garota Ambiciosa - Junior e Neto", "duration": "" },
-        { "videoId": "erNWtYlXG3s", "title": "Pecados de Amor - Banda Virus Musical", "duration": "" },
-        { "videoId": "salYnbMXZNQ", "title": "Set Bregaço (11 músicas) - FEST-OKÊ", "duration": "" },
-        { "videoId": "mW2iymYl-Fg", "title": "L'Amour - Ray Douglas", "duration": "" },
-        { "videoId": "B3Mahc1hVnQ", "title": "Chuva Fina - Banda Mega Pop Show", "duration": "" },
-        { "videoId": "TgKOuhLANuE", "title": "Paixão - Bruno e Trio", "duration": "" },
-        { "videoId": "3JHRDLQCtZE", "title": "Me Perdoa - Banda Os Canibais", "duration": "" },
-        { "videoId": "PMvxJ1mFwAU", "title": "O Tempo e a Distância - Banda Mega Temporal", "duration": "" },
-        { "videoId": "kr8aVITUWMI", "title": "Eu e o Mar - Harrisson Lemos e Banda AR-15", "duration": "" },
-        { "videoId": "OSSbI503BgE", "title": "Amo Você - Banda Os Brothers", "duration": "" },
-        { "videoId": "LQUC1e5oo1Y", "title": "O Nosso Amor - Banda Os Brothers (Dueto)", "duration": "" },
-        { "videoId": "1EP54qigEqo", "title": "Raio de Luz - Banda Mega Pop Show", "duration": "" },
-        { "videoId": "L4-SkXwu4Bg", "title": "Bloco Banda M-Synck (Ao Vivo) - PA Produções", "duration": "" },
-        { "videoId": "5P9p7JQu_dQ", "title": "Sofro de Amor - Banda AR-15", "duration": "" },
-        { "videoId": "j9Hm3hFFt1Q", "title": "Minha Presa (Versão Brega) - Zezé Di Camargo e Luciano", "duration": "" },
-        { "videoId": "7icLC0WaJN4", "title": "Bole e Rebole - Banda Los Bregas", "duration": "" },
-        { "videoId": "TGJ9Fq6YkhQ", "title": "Galera do Rock - Harrison Lemos e Banda Pintus", "duration": "" }
+        {
+          "videoId": "9MmpyX-cuMs",
+          "title": "Amor pra Recordar - Banda Ar-15",
+          "duration": ""
+        },
+        {
+          "videoId": "HrQR_0FoDNI",
+          "title": "A Distância - Banda Os Brothers",
+          "duration": ""
+        },
+        {
+          "videoId": "0klYywLRos8",
+          "title": "Olha Bem pra Mim - Viviane Batidão",
+          "duration": ""
+        },
+        {
+          "videoId": "DxARrQ6HIXk",
+          "title": "Anjo Lindo - Banda Mega Pop Show",
+          "duration": ""
+        },
+        {
+          "videoId": "BNrVEk-9x0I",
+          "title": "Eu Amo Você - Banda Os Brothers",
+          "duration": ""
+        },
+        {
+          "videoId": "_ewpuRZNNg4",
+          "title": "Criança Perdida - Bruno e Trio",
+          "duration": ""
+        },
+        {
+          "videoId": "sdIg7fIQYIM",
+          "title": "Imagem do Prazer - Banda Mega Pop Show",
+          "duration": ""
+        },
+        {
+          "videoId": "-0kzUK08gRc",
+          "title": "Tarde Demais - Banda Sayonara",
+          "duration": ""
+        },
+        {
+          "videoId": "bWp0daZa68A",
+          "title": "Fogo e Paixão - Banda Sayonara",
+          "duration": ""
+        },
+        {
+          "videoId": "MkQZaD0Ta8Q",
+          "title": "Só Mais Uma Chance - Banda M'Synck",
+          "duration": ""
+        },
+        {
+          "videoId": "Q05f7Sx6_t0",
+          "title": "Nossa História de Amor - Banda Mega Pop Show",
+          "duration": ""
+        },
+        {
+          "videoId": "FRRhFLw4M0E",
+          "title": "Volta Meu Amor - Banda Sayonara",
+          "duration": ""
+        },
+        {
+          "videoId": "V1szhjN1z5E",
+          "title": "Viver de Ilusão - Ruth Etty",
+          "duration": ""
+        },
+        {
+          "videoId": "6vwO_FSeDqI",
+          "title": "Palavras - Marcelo Wall",
+          "duration": ""
+        },
+        {
+          "videoId": "BwImO6Qlf5U",
+          "title": "My Mistake (Meu Erro) - Lima Neto",
+          "duration": ""
+        },
+        {
+          "videoId": "oSYKsJ3u97s",
+          "title": "Fica Comigo - Banda Badalação",
+          "duration": ""
+        },
+        {
+          "videoId": "1wUPovSS2Og",
+          "title": "Um Drink no Bar - Banda Conexão.com",
+          "duration": ""
+        },
+        {
+          "videoId": "9rgr4KJmMLA",
+          "title": "24 Horas Super Pop - Bruno e Trio",
+          "duration": ""
+        },
+        {
+          "videoId": "uQpc_LOJKE0",
+          "title": "Grito Seu Nome - Viviane Batidão",
+          "duration": ""
+        },
+        {
+          "videoId": "9xzTBDrjxFE",
+          "title": "Nada É para Sempre - Jorginho Barros",
+          "duration": ""
+        },
+        {
+          "videoId": "nMnjoh3zWDE",
+          "title": "Ponte Aérea - Lima Neto",
+          "duration": ""
+        },
+        {
+          "videoId": "fkUaMcTADCg",
+          "title": "Não Devo Nada a Ninguém - Conde Só Brega",
+          "duration": ""
+        },
+        {
+          "videoId": "zmAnLVV7D1U",
+          "title": "Garota Ambiciosa - Junior e Neto",
+          "duration": ""
+        },
+        {
+          "videoId": "erNWtYlXG3s",
+          "title": "Pecados de Amor - Banda Virus Musical",
+          "duration": ""
+        },
+        {
+          "videoId": "salYnbMXZNQ",
+          "title": "Set Bregaço (11 músicas) - FEST-OKÊ",
+          "duration": ""
+        },
+        {
+          "videoId": "mW2iymYl-Fg",
+          "title": "L'Amour - Ray Douglas",
+          "duration": ""
+        },
+        {
+          "videoId": "B3Mahc1hVnQ",
+          "title": "Chuva Fina - Banda Mega Pop Show",
+          "duration": ""
+        },
+        {
+          "videoId": "TgKOuhLANuE",
+          "title": "Paixão - Bruno e Trio",
+          "duration": ""
+        },
+        {
+          "videoId": "3JHRDLQCtZE",
+          "title": "Me Perdoa - Banda Os Canibais",
+          "duration": ""
+        },
+        {
+          "videoId": "PMvxJ1mFwAU",
+          "title": "O Tempo e a Distância - Banda Mega Temporal",
+          "duration": ""
+        },
+        {
+          "videoId": "kr8aVITUWMI",
+          "title": "Eu e o Mar - Harrisson Lemos e Banda AR-15",
+          "duration": ""
+        },
+        {
+          "videoId": "OSSbI503BgE",
+          "title": "Amo Você - Banda Os Brothers",
+          "duration": ""
+        },
+        {
+          "videoId": "LQUC1e5oo1Y",
+          "title": "O Nosso Amor - Banda Os Brothers (Dueto)",
+          "duration": ""
+        },
+        {
+          "videoId": "1EP54qigEqo",
+          "title": "Raio de Luz - Banda Mega Pop Show",
+          "duration": ""
+        },
+        {
+          "videoId": "L4-SkXwu4Bg",
+          "title": "Bloco Banda M-Synck (Ao Vivo) - PA Produções",
+          "duration": ""
+        },
+        {
+          "videoId": "5P9p7JQu_dQ",
+          "title": "Sofro de Amor - Banda AR-15",
+          "duration": ""
+        },
+        {
+          "videoId": "j9Hm3hFFt1Q",
+          "title": "Minha Presa (Versão Brega) - Zezé Di Camargo e Luciano",
+          "duration": ""
+        },
+        {
+          "videoId": "7icLC0WaJN4",
+          "title": "Bole e Rebole - Banda Los Bregas",
+          "duration": ""
+        },
+        {
+          "videoId": "TGJ9Fq6YkhQ",
+          "title": "Galera do Rock - Harrison Lemos e Banda Pintus",
+          "duration": ""
+        }
+      ]
+    },
+    {
+      "id": "brega-paraense",
+      "name": "Brega Paraense",
+      "category": "paraense",
+      "url": "https://www.youtube.com/playlist?list=PLOv_4tjfL_skNpRYSeIgQhlQEtbmJSUo8",
+      "songs": [
+        {
+          "videoId": "fa0CRslxRQM",
+          "title": "Bate, Esfrega, Estica - Banda Xeiro Verde",
+          "duration": ""
+        },
+        {
+          "videoId": "VchlKA-T038",
+          "title": "Chorei - Banda Tanakara",
+          "duration": ""
+        },
+        {
+          "videoId": "mBkY5BwrdNU",
+          "title": "Cem Mil - Banda 007",
+          "duration": ""
+        },
+        {
+          "videoId": "-pdUiHIo9-E",
+          "title": "Homem Safado - Companhia do Calypso",
+          "duration": ""
+        },
+        {
+          "videoId": "pXibc5fp-wE",
+          "title": "São Amores - Banda Quero Mais",
+          "duration": ""
+        },
+        {
+          "videoId": "bq0MyoesiJM",
+          "title": "Eu Te Amei - Banda Pinta Cuia",
+          "duration": ""
+        },
+        {
+          "videoId": "RPhpEj-rPd4",
+          "title": "Quem Não Te Quer Sou Eu - Banda Sayonara",
+          "duration": ""
+        },
+        {
+          "videoId": "yP_jDUmoVQQ",
+          "title": "Carta Branca - Banda Magníficos",
+          "duration": ""
+        },
+        {
+          "videoId": "U4LsUGASDYU",
+          "title": "Tentando Me Evitar - Banda Magníficos",
+          "duration": ""
+        },
+        {
+          "videoId": "_CcWd2l73B4",
+          "title": "Apaixonada - Banda Magníficos",
+          "duration": ""
+        },
+        {
+          "videoId": "Ic8Bzn40kqE",
+          "title": "Fonte dos Desejos - Banda Magníficos",
+          "duration": ""
+        }
       ]
     }
   ]
