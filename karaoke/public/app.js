@@ -96,6 +96,8 @@ async function refreshState() {
 function renderState(prev) {
   const n = st.queue.length;
   $('#queue-count').textContent = n;
+  const spCount = $('#sp-count');
+  if (spCount) spCount.textContent = n;
 
   // botão "tocar a fila" (visível fora do palco; também recupera fila presa)
   $('#hero-start').hidden = playerOpen || n === 0;
@@ -119,6 +121,8 @@ function renderState(prev) {
   }
 
   renderQueue();
+  renderNowSection();
+  renderHistory();
 
   const ended = Boolean(st.current && st.current.endedAt);
   if (ended) showScore();
@@ -338,11 +342,19 @@ function openPlayerFromState(state) {
   $('#player').hidden = false;
   playerOpen = true;
   document.body.style.overflow = 'hidden';
+  // painel lateral sempre presente (QR + fila)
+  $('#queue-panel').hidden = false;
+  const qrImg = $('#sp-qr-img');
+  if (qrImg && !qrImg.src) {
+    qrImg.src = '/api/qr?url=' + encodeURIComponent(location.origin + '/f');
+  }
   if (st.current) {
     $('#now-title').textContent = st.current.title;
     $('#now-singer').textContent = `🎤 ${st.current.singer}`;
     if (st.current.videoId !== loadedVideoId) loadVideo(st.current.videoId);
   }
+  renderNowSection();
+  renderHistory();
   showBarTemporarily();
 }
 
@@ -531,6 +543,41 @@ function renderQueue() {
     .join('');
 }
 
+// "Cantando agora" no painel lateral
+function renderNowSection() {
+  const sec = $('#sp-now-section');
+  const box = $('#sp-now');
+  if (!st.current) { sec.hidden = true; return; }
+  sec.hidden = false;
+  const c = st.current;
+  const status = c.endedAt ? '⏳ votação aberta' : '🔴 no ar';
+  box.innerHTML = `
+    <img src="${thumbOf(c.videoId)}" alt="">
+    <div class="q-info">
+      <div class="q-title">${esc(c.title)}</div>
+      <div class="q-singer">🎤 ${esc(c.singer)} · ${status}</div>
+    </div>`;
+}
+
+// "Já cantadas" no painel lateral
+function renderHistory() {
+  const list = $('#history-list');
+  const h = (st.history || []).slice(0, 10);
+  $('#history-empty').hidden = h.length > 0;
+  list.innerHTML = h
+    .map(
+      (s) => `
+      <li>
+        <span class="q-pos">✓</span>
+        <div class="q-info">
+          <div class="q-title">${esc(s.title)}</div>
+          <div class="q-singer">🎤 ${esc(s.singer)}</div>
+        </div>
+      </li>`
+    )
+    .join('');
+}
+
 async function queueAction(path, body, msg) {
   try {
     const r = await post(path, body);
@@ -622,7 +669,8 @@ function wire() {
   $('#hero-surpreenda').onclick = surprise;
   $('#btn-qr').onclick = openQr;
   $('#hero-qr').onclick = openQr;
-  $('#btn-show-qr') && ($('#btn-show-qr').onclick = openQr);
+  $('#sp-qr').onclick = openQr;
+  $('#sp-add').onclick = () => openAdd(null);
   $('#btn-add').onclick = () => openAdd(null);
   $('#hero-start').onclick = async () => {
     if (!st.queue.length) return;

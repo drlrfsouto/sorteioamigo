@@ -106,6 +106,7 @@ const defaultState = () => ({
   favorites: [], // [{videoId, title}]
   settings: { onePerPerson: false },
   lastRound: null, // {title, singer, avg, count, at}
+  history: [], // [{videoId, title, singer, at}] — já cantadas (mais recente primeiro)
 });
 
 let state = loadJson(STATE_FILE) || defaultState();
@@ -115,9 +116,22 @@ state.queue = Array.isArray(state.queue) ? state.queue : [];
 state.votes = Array.isArray(state.votes) ? state.votes : [];
 state.favorites = Array.isArray(state.favorites) ? state.favorites : [];
 state.settings = Object.assign({ onePerPerson: false }, state.settings || {});
+state.history = Array.isArray(state.history) ? state.history : [];
 
 function persist() {
   saveJson(STATE_FILE, state);
+}
+
+// Move a música que terminou (ou foi interrompida) para o histórico "Já cantadas".
+function pushHistory(song) {
+  if (!song || !song.videoId) return;
+  state.history.unshift({
+    videoId: song.videoId,
+    title: song.title,
+    singer: song.singer,
+    at: new Date().toISOString(),
+  });
+  if (state.history.length > 20) state.history.length = 20;
 }
 
 const normalize = (s) =>
@@ -148,6 +162,7 @@ function publicState() {
   return {
     current: state.current,
     queue: state.queue,
+    history: state.history,
     votes: votesSummary(),
     myVotes: state.votes.map((v) => v.voter), // ids que já votaram (sem o valor individual na TV)
     favorites: state.favorites,
@@ -377,6 +392,7 @@ async function handleApi(req, res, pathname, url) {
       song = { videoId: found.videoId, title: found.title, qid: null };
     }
     if (!song) return json(res, 400, { error: 'Nada para tocar.' });
+    pushHistory(state.current); // a que estava tocando (se houver) vai p/ "Já cantadas"
     state.current = {
       qid: makeQid(),
       videoId: song.videoId,
@@ -416,6 +432,7 @@ async function handleApi(req, res, pathname, url) {
       };
     }
     const next = state.queue.shift() || null;
+    pushHistory(state.current); // a rodada anterior vai p/ "Já cantadas"
     state.current = next
       ? {
           qid: makeQid(),

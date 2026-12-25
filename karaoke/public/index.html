@@ -68,54 +68,84 @@
 
 <!-- ============================ PALCO / PLAYER ============================ -->
 <div id="player" class="player" hidden>
-  <div class="player-video" id="player-video"></div>
+  <div class="stage">
+    <div class="player-video" id="player-video"></div>
 
-  <div class="player-bar" id="player-bar">
-    <div class="now">
-      <div class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-      <div class="now-info">
-        <div class="now-title" id="now-title">—</div>
-        <div class="now-singer" id="now-singer">—</div>
+    <div class="player-bar" id="player-bar">
+      <div class="now">
+        <div class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        <div class="now-info">
+          <div class="now-title" id="now-title">—</div>
+          <div class="now-singer" id="now-singer">—</div>
+        </div>
+      </div>
+      <div class="player-controls">
+        <button id="btn-restart" title="Reiniciar (R)">⟲</button>
+        <button id="btn-pause" title="Pausa (Espaço)">⏯</button>
+        <button id="btn-next" title="Próxima (N)">⏭</button>
+        <button id="btn-queue-panel" title="Fila (Q)">📋 <span id="queue-count">0</span></button>
+        <button id="btn-full" title="Tela cheia (F)">⛶</button>
+        <button id="btn-exit" title="Voltar à vitrine">✕</button>
       </div>
     </div>
-    <div class="player-controls">
-      <button id="btn-restart" title="Reiniciar (R)">⟲</button>
-      <button id="btn-pause" title="Pausa (Espaço)">⏯</button>
-      <button id="btn-next" title="Próxima (N)">⏭</button>
-      <button id="btn-queue-panel" title="Fila (Q)">📋 <span id="queue-count">0</span></button>
-      <button id="btn-full" title="Tela cheia (F)">⛶</button>
-      <button id="btn-exit" title="Voltar à vitrine">✕</button>
-    </div>
-  </div>
 
-  <aside id="queue-panel" class="side-panel" hidden>
-    <div class="sp-head">
-      <h2>📋 Fila</h2>
-      <button class="sp-close" id="sp-close" aria-label="Fechar">✕</button>
+    <div id="score-screen" class="score-screen" hidden>
+      <div class="score-card">
+        <div class="score-emoji">🥁</div>
+        <div class="score-label">Nota da plateia</div>
+        <div class="score-number" id="score-number">0</div>
+        <div class="score-meta" id="score-meta">0 voto(s)</div>
+        <div class="score-hint">📱 Quem escaneou o QR está votando agora…</div>
+        <div class="score-countdown" id="score-countdown"></div>
+        <div class="confetti" id="confetti" aria-hidden="true"></div>
+      </div>
     </div>
+  </div><!-- /stage -->
+
+  <!-- painel lateral fixo: QR + fila + já cantadas -->
+  <aside id="queue-panel" class="side-panel">
+    <div class="sp-head">
+      <h2>📋 Fila <span class="count" id="sp-count">0</span></h2>
+      <button class="sp-close" id="sp-close" aria-label="Ocultar painel">✕</button>
+    </div>
+
+    <button class="sp-qr" id="sp-qr" title="Ampliar QR code">
+      <img id="sp-qr-img" alt="QR code da fila">
+      <span class="sp-qr-copy">
+        <strong>Peça pelo celular</strong>
+        <small>Escaneie para escolher músicas e votar</small>
+      </span>
+    </button>
+
     <label class="sp-setting">
       <input type="checkbox" id="one-per">
       <span>Uma música por pessoa</span>
     </label>
-    <ul id="queue-list" class="queue-list"></ul>
-    <div class="sp-empty" id="queue-empty" hidden>
-      Fila vazia — peça pelo celular 📱<br>
-      <button class="btn ghost small" id="btn-show-qr">Ver QR code</button>
-    </div>
-    <button class="btn ghost small danger" id="btn-clear-queue">🧹 Limpar fila</button>
-  </aside>
 
-  <div id="score-screen" class="score-screen" hidden>
-    <div class="score-card">
-      <div class="score-emoji">🥁</div>
-      <div class="score-label">Nota da plateia</div>
-      <div class="score-number" id="score-number">0</div>
-      <div class="score-meta" id="score-meta">0 voto(s)</div>
-      <div class="score-hint">📱 Quem escaneou o QR está votando agora…</div>
-      <div class="score-countdown" id="score-countdown"></div>
-      <div class="confetti" id="confetti" aria-hidden="true"></div>
+    <section class="sp-section" id="sp-now-section" hidden>
+      <h3>Cantando agora</h3>
+      <div class="sp-now" id="sp-now"></div>
+    </section>
+
+    <section class="sp-section">
+      <h3>Próximas</h3>
+      <ul id="queue-list" class="queue-list"></ul>
+      <div class="sp-empty" id="queue-empty" hidden>
+        Fila vazia — peça pelo celular 📱
+      </div>
+    </section>
+
+    <section class="sp-section">
+      <h3>Já cantadas</h3>
+      <ul id="history-list" class="queue-list history-list"></ul>
+      <div class="sp-empty small" id="history-empty" hidden>Nenhuma ainda</div>
+    </section>
+
+    <div class="sp-foot">
+      <button class="btn primary" id="sp-add">➕ Adicionar músicas</button>
+      <button class="btn ghost small danger" id="btn-clear-queue">🧹 Limpar fila</button>
     </div>
-  </div>
+  </aside>
 </div>
 
 <!-- ============================ MODAL: QR ============================ -->
