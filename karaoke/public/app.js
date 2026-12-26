@@ -68,9 +68,29 @@ function toast(msg) {
   toastTimer = setTimeout(() => { el.hidden = true; }, 2600);
 }
 
+function adminPin() {
+  return localStorage.getItem('karaoke:pin') || '';
+}
+
 async function api(path, opts) {
-  const res = await fetch(path, opts);
+  const o = Object.assign({}, opts);
+  o.headers = Object.assign({}, o.headers || {});
+  const pin = adminPin();
+  if (pin) o.headers['X-Admin-Pin'] = pin;
+  const res = await fetch(path, o);
   const data = await res.json().catch(() => ({}));
+  if (res.status === 401 && data.needPin) {
+    const typed = window.prompt('PIN do dono (ações administrativas):');
+    if (typed && typed.trim()) {
+      localStorage.setItem('karaoke:pin', typed.trim());
+      o.headers['X-Admin-Pin'] = typed.trim();
+      const r2 = await fetch(path, o);
+      const d2 = await r2.json().catch(() => ({}));
+      if (!r2.ok) throw new Error(d2.error || 'Erro ' + r2.status);
+      return d2;
+    }
+    throw new Error('Ação bloqueada — precisa do PIN do dono.');
+  }
   if (!res.ok) throw new Error(data.error || 'Erro ' + res.status);
   return data;
 }
@@ -114,6 +134,8 @@ function renderState(prev) {
   } else if (!st.current) {
     mini.hidden = true;
   }
+
+  renderHall();
 
   // rodapé com tamanho do catálogo
   if (st.catalog) {
@@ -642,6 +664,37 @@ function renderQueue() {
 }
 
 // "Cantando agora" no painel lateral
+// Hall da fama: melhores notas da noite (usa o histórico)
+function renderHall() {
+  const box = $('#hall-fama');
+  if (!box) return;
+  const top = (st.history || [])
+    .filter((h) => typeof h.avg === 'number' && h.count)
+    .sort((a, b) => b.avg - a.avg)
+    .slice(0, 3);
+  if (!top.length) {
+    box.hidden = true;
+    return;
+  }
+  box.hidden = false;
+  box.innerHTML = `
+    <h2>🏆 Hall da fama <span class="count">melhores notas da noite</span></h2>
+    <div class="hall-row">
+      ${top
+        .map(
+          (h, i) => `
+        <div class="hall-card">
+          <span class="hall-pos">${i + 1}º</span>
+          <div class="hall-score">⭐ ${h.avg}</div>
+          <div class="hall-singer">${esc(h.singer)}</div>
+          <div class="hall-title">${esc(h.title)}</div>
+          <div class="hall-votes">${h.count} voto(s)</div>
+        </div>`
+        )
+        .join('')}
+    </div>`;
+}
+
 function renderNowSection() {
   const sec = $('#sp-now-section');
   const box = $('#sp-now');
@@ -684,9 +737,9 @@ function renderHistory() {
     .join('');
 }
 
-async function queueAction(path, body, msg) {
+async function queueAction(path, body, msg, method) {
   try {
-    const r = await post(path, body);
+    const r = method === 'DELETE' ? await api(path, { method: 'DELETE' }) : await post(path, body);
     st = r.state || st;
     renderQueue();
     if (msg) toast(msg);
@@ -875,7 +928,7 @@ function wire() {
     if (!b) return;
     if (b.dataset.up) queueAction('/api/queue/move', { qid: b.dataset.up, dir: 'up' });
     else if (b.dataset.down) queueAction('/api/queue/move', { qid: b.dataset.down, dir: 'down' });
-    else if (b.dataset.del) queueAction('/api/queue/' + b.dataset.del, null, 'Removido da fila');
+    else if (b.dataset.del) queueAction('/api/queue/' + b.dataset.del, null, 'Removido da fila', 'DELETE');
   });
   $('#btn-clear-queue').onclick = () => queueAction('/api/queue/clear', null, 'Fila limpa 🧹');
   $('#one-per').onchange = (e) =>

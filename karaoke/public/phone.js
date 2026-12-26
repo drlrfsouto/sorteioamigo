@@ -25,8 +25,24 @@ function toast(msg) {
 }
 
 async function api(path, opts) {
-  const res = await fetch(path, opts);
+  const o = Object.assign({}, opts);
+  o.headers = Object.assign({}, o.headers || {});
+  const pin = admPin();
+  if (pin) o.headers['X-Admin-Pin'] = pin;
+  const res = await fetch(path, o);
   const data = await res.json().catch(() => ({}));
+  if (res.status === 401 && data.needPin) {
+    const typed = window.prompt('PIN do dono (só para ações de administração):');
+    if (typed && typed.trim()) {
+      localStorage.setItem('karaoke:pin', typed.trim());
+      o.headers['X-Admin-Pin'] = typed.trim();
+      const r2 = await fetch(path, o);
+      const d2 = await r2.json().catch(() => ({}));
+      if (!r2.ok) throw new Error(d2.error || 'Erro ' + r2.status);
+      return d2;
+    }
+    throw new Error('Ação bloqueada — precisa do PIN do dono.');
+  }
   if (!res.ok) throw new Error(data.error || 'Erro ' + res.status);
   return data;
 }
@@ -135,17 +151,25 @@ function render() {
   // ---- fila
   const ql = $('#queue-list');
   $('#queue-empty').hidden = st.queue.length > 0;
+  const me = deviceId();
+  let acumulado = 0;
   ql.innerHTML = st.queue
-    .map(
-      (q, i) => `
-      <div class="fila-pos">
+    .map((q, i) => {
+      const meu = Boolean(q.device && q.device === me);
+      const espera = acumulado;
+      acumulado += durationSeconds(q.duration) || 210; // 3min30 como média quando não sabem a duração
+      const label = espera ? `⏳ ~${Math.max(1, Math.round(espera / 60))} min` : '⏳ a seguir';
+      return `
+      <div class="fila-pos${meu ? ' mine' : ''}">
         <span class="fp-n">${i + 1}</span>
         <div class="fp-info">
           <div class="fp-title">${esc(q.title)}</div>
-          <div class="fp-singer">🎤 ${esc(q.singer)}</div>
+          <div class="fp-singer">🎤 ${esc(q.singer)}${meu ? ' · seu pedido' : ''}</div>
+          <div class="fp-wait">${label}</div>
         </div>
-      </div>`
-    )
+        ${meu ? `<button class="fp-del" data-del="${esc(q.qid)}" title="Cancelar meu pedido">✕</button>` : ''}
+      </div>`;
+    })
     .join('');
 
   // ---- favoritos
@@ -176,6 +200,12 @@ async function loadInitial() {
   } catch { /* fica vazio */ }
 }
 
+// "03:40" -> 220 segundos
+function durationSeconds(d) {
+  const m = String(d || '').match(/(\d+):(\d+)/);
+  return m ? Number(m[1]) * 60 + Number(m[2]) : 0;
+}
+
 let lastResults = []; // últimos resultados da busca (para o menu ⋮)
 
 function renderResults(songs) {
@@ -199,6 +229,20 @@ function renderResults(songs) {
     .join('');
 }
 
+// id deste aparelho: permite remover os próprios pedidos e votar uma vez
+function deviceId() {
+  let d = localStorage.getItem('karaoke:device');
+  if (!d) {
+    d = 'd' + Math.random().toString(36).slice(2, 10);
+    localStorage.setItem('karaoke:device', d);
+  }
+  return d;
+}
+
+function admPin() {
+  return localStorage.getItem('karaoke:pin') || '';
+}
+
 function currentSinger() {
   return $('#singer').value.trim();
 }
@@ -212,7 +256,7 @@ async function ask(songRow) {
   }
   localStorage.setItem('karaoke:singer', singer);
   try {
-    await post('/api/queue', { videoId: songRow.dataset.id, singer });
+    await post('/api/queue', { videoId: songRow.dataset.id, singer, device: deviceId() });
     toast('Pedido enviado! 🎉');
     refreshState();
   } catch (e) {
@@ -283,6 +327,18 @@ function wire() {
       const row = moreBtn.closest('.song-row');
       const song = row && getSongById(row.dataset.id);
       if (song) openSongMenu(song);
+      return;
+    }
+    const delBtn = e.target.closest('[data-del]');
+    if (delBtn) {
+      const qid = delBtn.dataset.del;
+      api('/api/queue/' + encodeURIComponent(qid) + '?device=' + encodeURIComponent(deviceId()), { method: 'DELETE' })
+        .then((r) => {
+          if (r && r.state) st = r.state;
+          toast('Pedido cancelado 🗑️');
+          render();
+        })
+        .catch((err) => toast(err.message));
       return;
     }
     const askBtn = e.target.closest('[data-ask]');
@@ -364,6 +420,11 @@ function openSongMenu(song) {
 function closeSongMenu() {
   const m = $('#song-menu');
   if (m) m.remove();
+}
+
+// PWA: habilita "Adicionar à tela inicial" (service worker sem cache)
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
 }
 
 document.addEventListener('DOMContentLoaded', boot);

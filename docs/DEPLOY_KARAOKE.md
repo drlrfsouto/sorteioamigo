@@ -124,6 +124,47 @@ em `karaoke/blocklist.json` → `videoIds` e publique. O boot e o sync filtram.
 - Guardamos apenas **título, link e ID do YouTube** — os vídeos tocam pelo
   embed oficial do YouTube.
 
+## PIN do dono (protege a festa)
+
+Sem isso, qualquer convidado com o link do `/f` podia limpar a fila ou ocultar
+músicas. Basta definir a variável **`ADMIN_PIN`** no container:
+
+```bash
+sudo docker run -d --name karaoke-app \
+  --network custom__l0hi9p1o_karaoke --network-alias app \
+  -e PORT=3001 -e ADMIN_PIN=1234 \
+  -v karaoke_data:/app/karaoke/data -p 3001:3001 \
+  ghcr.io/drlrfsouto/sorteioamigo:latest node karaoke/server.js
+```
+
+- O **público pede música normalmente** (não precisa de PIN).
+- Ações de dono (próxima, encerrar, limpar fila, ocultar música, sincronizar)
+  pedem o PIN **uma vez** — a TV e o seu celular guardam e não pedem de novo.
+- Trocar o PIN: recrie o container com outro valor (e limpe o PIN salvo no
+  navegador, se quiser que peça de novo).
+- Sem `ADMIN_PIN`, tudo funciona liberado (compatível com quem já usava).
+
+## Celular: app na tela inicial (PWA)
+
+O `/f` agora é instalável: no Chrome do Android use **⋮ → Adicionar à tela
+inicial**; no iPhone, **Compartilhar → Adicionar à Tela de Início**. Abre em
+tela cheia, com ícone de microfone.
+
+## Backup (2 minutos, 1x por mês)
+
+```bash
+sudo docker run --rm -v karaoke_data:/d -v "$PWD":/b alpine tar czf /b/karaoke-$(date +%F).tgz -C /d .
+```
+
+Guardar o arquivo `karaoke-AAAA-MM-DD.tgz` fora do ZimaOS (Drive, pendrive).
+Para restaurar: mesmo comando com `tar xzf` no lugar de `tar czf`.
+
+## Endereço fixo (recomendado, precisa de conta Cloudflare)
+
+O `trycloudflare` muda de endereço a cada reinício do túnel — e aí todo QR já
+espalhado morre. Com um **túnel nomeado** (grátis) o endereço é sempre o mesmo,
+ex.: `karaoke.suacasa.com`. Guia completo: `docs/DOMINIO_FIXO.md`.
+
 ## Regras de ouro (igual ao sorteio)
 
 1. **Não reinicie o túnel do karaokê depois de espalhar o QR** — o endereço

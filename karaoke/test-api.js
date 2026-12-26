@@ -12,10 +12,22 @@ function ok(cond, label, extra) {
   }
 }
 
+const PIN = process.env.ADMIN_PIN || '';
+
+// requisição como convidado (sem PIN), para testar as permissões
+async function jNoPin(method, path) {
+  const res = await fetch(B + path, { method });
+  const data = await res.json().catch(() => ({}));
+  return { status: res.status, data };
+}
+
 async function j(method, path, body) {
+  const headers = {};
+  if (body) headers['Content-Type'] = 'application/json';
+  if (PIN) headers['X-Admin-Pin'] = PIN; // servidor protegido: teste manda o PIN
   const res = await fetch(B + path, {
     method,
-    headers: body ? { 'Content-Type': 'application/json' } : undefined,
+    headers: Object.keys(headers).length ? headers : undefined,
     body: body ? JSON.stringify(body) : undefined,
   });
   const data = await res.json().catch(() => ({}));
@@ -24,12 +36,15 @@ async function j(method, path, body) {
 
 async function main() {
   console.log('— estáticos —');
-  for (const p of ['/', '/f', '/styles.css', '/app.js', '/phone.js', '/img/hero.png']) {
+  for (const p of ['/', '/f', '/styles.css', '/app.js', '/phone.js', '/img/hero.png', '/manifest.json', '/sw.js', '/icon-192.png']) {
     const r = await fetch(B + p);
     ok(r.status === 200, `GET ${p} → ${r.status}`);
   }
 
   console.log('— estado/busca —');
+  // deixa o estado limpo: a suíte pode rodar várias vezes seguidas
+  await j('POST', '/api/queue/clear');
+  for (let i = 0; i < 3; i++) await j('POST', '/api/next', {});
   let r = await j('GET', '/api/state');
   ok(r.status === 200 && r.data.catalog.count >= 20, 'state com catálogo', r.data.catalog);
   ok(Array.isArray(r.data.queue) && r.data.queue.length === 0, 'fila vazia no início');
@@ -142,6 +157,24 @@ async function main() {
     r = await j('GET', `/api/songs?category=${cat}&limit=5`);
     ok(r.status === 200 && Array.isArray(r.data.songs), `categoria ${cat} responde`, r.data.count);
   }
+
+  console.log('— quem pediu pode desfazer —');
+  r = await j('POST', '/api/queue', { videoId: 'DEEq7kb7-Zw', singer: 'Dono', device: 'devA' });
+  const meuItem = r.data.item || {};
+  ok(meuItem.device === 'devA', 'fila guarda o aparelho que pediu', meuItem.device);
+  ok(!!meuItem.duration, 'fila guarda a duração (estimativa de espera)', meuItem.duration);
+  r = await jNoPin('DELETE', `/api/queue/${meuItem.qid}?device=devB`);
+  // com PIN configurado só o dono do pedido (ou o dono do app) remove
+  if (PIN) ok(r.status === 403, 'outro aparelho não remove', r.status);
+  else ok(true, 'sem PIN configurado a remoção é livre (compatibilidade)');
+  r = await jNoPin('DELETE', `/api/queue/${meuItem.qid}?device=devA`);
+  ok(r.status === 200 && r.data.state.queue.length === 0, 'o dono do pedido remove o próprio (sem PIN)', r.status);
+
+  console.log('— busca por artista —');
+  r = await j('GET', '/api/songs?q=banda&limit=5');
+  ok(r.status === 200 && Array.isArray(r.data.songs), 'busca por artista responde', r.data.count);
+  r = await j('GET', '/api/songs?q=XYZ_SEM_RESULTADO&limit=5');
+  ok(r.data.count === 0, 'termo inexistente não retorna nada', r.data.count);
 
   console.log('— ocultar música que não é karaokê —');
   r = await j('GET', '/api/songs?limit=1');

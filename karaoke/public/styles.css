@@ -413,6 +413,22 @@ input::placeholder { color: #7d7894; }
 .song-menu .sm-item:hover { border-color: var(--pink); }
 .song-menu .sm-item.ghost { background: transparent; color: var(--muted); }
 
+/* Hall da fama (melhores notas da noite) */
+.hall-row { display: flex; gap: 12px; flex-wrap: wrap; }
+.hall-card {
+  flex: 1 1 200px;
+  background: linear-gradient(160deg, rgba(255, 209, 102, 0.14), rgba(255, 45, 149, 0.10));
+  border: 1.5px solid rgba(255, 209, 102, 0.45);
+  border-radius: 16px;
+  padding: 12px 14px;
+  min-width: 0;
+}
+.hall-card .hall-pos { font-size: 0.75rem; font-weight: 800; color: var(--gold); letter-spacing: 0.1em; }
+.hall-card .hall-score { font-size: 1.4rem; font-weight: 800; }
+.hall-card .hall-singer { font-weight: 700; color: var(--pink); font-size: 0.9rem; }
+.hall-card .hall-title { font-size: 0.82rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hall-card .hall-votes { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+
 /* QR flutuante no canto do vídeo (estilo TV digital) */
 .qr-float {
   position: absolute;
@@ -917,6 +933,23 @@ input::placeholder { color: #7d7894; }
 .fila-pos .fp-info { flex: 1; min-width: 0; }
 .fila-pos .fp-title { font-weight: 700; font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fila-pos .fp-singer { color: var(--cyan); font-size: 0.8rem; font-weight: 600; }
+.fila-pos.mine {
+  border-color: var(--pink);
+  background: rgba(255, 45, 149, 0.10);
+}
+.fila-pos .fp-wait { color: var(--gold); font-size: 0.74rem; font-weight: 700; margin-top: 2px; }
+.fila-pos .fp-del {
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 1.5px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+.fila-pos .fp-del:hover { border-color: var(--pink); color: var(--pink); }
 
 .empty-state {
   text-align: center;

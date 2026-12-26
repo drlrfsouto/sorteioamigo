@@ -36,6 +36,14 @@ O repositório também contém um **karaokê** completo (`karaoke/`):
 - **Linhas curadas** (`paraense.json` + `playlists.json`): bregas do Pará e playlists de karaokê escolhidas à mão
 - **Fila ao vivo com QR code** — os convidados pedem pelo celular
 - **Nota da plateia** no celular com animação na TV
+- **Votação ao vivo**: abre com a música, fecha no fim e a nota fica 10s no telão
+- **QR grande** flutuando no canto do vídeo (estilo TV digital) + cópia no painel
+- **Busca por artista** e sem acento, com remoção de versões repetidas
+- **Cada convidado cancela o próprio pedido** e vê quanto falta para a vez
+- **⋮ ocultar música** que não é karaokê (some do catálogo para todos)
+- **PIN do dono** opcional (`ADMIN_PIN`) para limpar fila / encerrar / ocultar
+- **PWA**: dá para instalar o `/f` na tela inicial do celular
+- **Hall da fama** na vitrine com as melhores notas da noite
 - Atalhos: `Espaço`, `N`, `F`, `A`, `Q`, `R`, `S`
 
 ```bash

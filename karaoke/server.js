@@ -241,9 +241,35 @@ function applyHidden(cat) {
   return cat;
 }
 
+const normalize = (s) =>
+  String(s || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+
+const clean = (s, max = 80) => String(s || '').trim().replace(/\s+/g, ' ').slice(0, max);
+
+// índice de texto: título + artista derivado ("Título - Artista")
+let textIndex = new Map();
+
+function artistOf(title) {
+  const parts = String(title || '').split(/\s+[-–]\s+/);
+  return parts.length > 1 ? parts[parts.length - 1] : '';
+}
+
+function indexCatalog(cat) {
+  textIndex = new Map();
+  for (const song of cat.songs || []) {
+    textIndex.set(song.videoId, { t: normalize(song.title), a: normalize(artistOf(song.title)) });
+  }
+  return cat;
+}
+
 function buildCatalog() {
-  return applyHidden(
-    applyVerified(mergeParaense(loadJson(CATALOG_FILE) || loadJson(SEED_FILE) || { songs: [], source: 'vazio', syncedAt: null }))
+  return indexCatalog(
+    applyHidden(
+      applyVerified(mergeParaense(loadJson(CATALOG_FILE) || loadJson(SEED_FILE) || { songs: [], source: 'vazio', syncedAt: null }))
+    )
   );
 }
 let catalog = buildCatalog();
@@ -272,24 +298,20 @@ function persist() {
 }
 
 // Move a música que terminou (ou foi interrompida) para o histórico "Já cantadas".
-function pushHistory(song) {
+function pushHistory(song, extra) {
   if (!song || !song.videoId) return;
+  const votes = votesSummary();
   state.history.unshift({
     videoId: song.videoId,
     title: song.title,
     singer: song.singer,
+    avg: votes.count ? votes.avg : null,
+    count: votes.count || 0,
+    ...(extra || {}),
     at: new Date().toISOString(),
   });
   if (state.history.length > 20) state.history.length = 20;
 }
-
-const normalize = (s) =>
-  String(s || '')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase();
-
-const clean = (s, max = 80) => String(s || '').trim().replace(/\s+/g, ' ').slice(0, max);
 
 function findSong(videoId) {
   return (catalog.songs || []).find((s) => s.videoId === videoId) || null;
@@ -338,7 +360,7 @@ async function runSync() {
   try {
     const cat = applyVerified(mergeParaense(await syncCatalog((m) => console.log(m))));
     saveJson(CATALOG_FILE, cat);
-    catalog = applyHidden(cat);
+    catalog = indexCatalog(applyHidden(cat));
     // reconta porCategory com paraense incluído
     const byCategory = {};
     for (const s of cat.songs) {
@@ -378,6 +400,21 @@ function maybeSyncAtStartup() {
 setInterval(() => runSync(), 12 * 3600 * 1000);
 
 // ---------------------------------------------------------------- http utils
+
+// Ações de dono (limpar fila, ocultar música, encerrar, próximo) podem ser
+// protegidas com ADMIN_PIN. Sem a variável, tudo continua liberado.
+const ADMIN_PIN = String(process.env.ADMIN_PIN || '').trim();
+const PIN_REQUIRED = ADMIN_PIN.length > 0;
+
+function isAdmin(req) {
+  if (!PIN_REQUIRED) return true;
+  const sent = String(req.headers['x-admin-pin'] || '').trim();
+  return sent === ADMIN_PIN;
+}
+
+function denyAdmin(res) {
+  return json(res, 401, { error: 'PIN do dono necessário.', needPin: true });
+}
 
 function json(res, status, payload) {
   const body = JSON.stringify(payload);
@@ -432,7 +469,33 @@ async function handleApi(req, res, pathname, url) {
       songs = songs.filter((s) => s.videoId === videoId);
     } else {
       if (cat) songs = songs.filter((s) => s.category === cat);
-      if (q) songs = songs.filter((s) => normalize(s.title).includes(q));
+      if (q) {
+        const terms = q.split(/\s+/).filter(Boolean);
+        const scored = [];
+        for (const song of songs) {
+          const idx = textIndex.get(song.videoId) || { t: normalize(song.title), a: '' };
+          const hay = idx.t + ' ' + idx.a;
+          if (!terms.every((term) => hay.includes(term))) continue;
+          // relevância: título começa com o termo > alguma palavra começa > contém
+          let score = 0;
+          if (idx.t.startsWith(q)) score = 3;
+          else if (new RegExp('(^|\\s)' + q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).test(idx.t)) score = 2;
+          else if (idx.a.includes(q)) score = 1;
+          scored.push({ song, score });
+        }
+        scored.sort((a, b) => b.score - a.score);
+        songs = scored.map((x) => x.song);
+      }
+    }
+    // remove versões repetidas da mesma música (mantém a de melhor posição)
+    if (!url.searchParams.get('raw')) {
+      const seen = new Set();
+      songs = songs.filter((song) => {
+        const key = (textIndex.get(song.videoId) || {}).t || normalize(song.title);
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
     }
     if (url.searchParams.get('random') === '1' && songs.length) {
       const pick = songs[Math.floor(Math.random() * songs.length)];
@@ -461,6 +524,7 @@ async function handleApi(req, res, pathname, url) {
   }
 
   if (req.method === 'POST' && pathname === '/api/verify') {
+    if (!isAdmin(req)) return denyAdmin(res);
     if (verifyStatus.running) return json(res, 409, { error: 'Verificação já em andamento.' });
     const raw = Number(url.searchParams.get('limit'));
     runVerifyNow(Number.isFinite(raw) && raw > 0 ? raw : Infinity);
@@ -492,6 +556,7 @@ async function handleApi(req, res, pathname, url) {
 
   // ---- síncrono do catálogo
   if (req.method === 'POST' && pathname === '/api/sync') {
+    if (!isAdmin(req)) return denyAdmin(res);
     if (syncStatus.running) return json(res, 409, { error: 'Sincronização já em andamento.' });
     runSync(); // em background
     return json(res, 202, { started: true });
@@ -514,11 +579,14 @@ async function handleApi(req, res, pathname, url) {
         error: `${singer} já tem uma música na fila (modo "uma música por pessoa").`,
       });
     }
+    const device = clean(body.device, 40);
     const item = {
       qid: makeQid(),
       videoId,
       title: song.title,
       singer,
+      duration: song.duration || null,
+      device,
       addedAt: new Date().toISOString(),
     };
     state.queue.push(item);
@@ -528,6 +596,11 @@ async function handleApi(req, res, pathname, url) {
 
   if (req.method === 'DELETE' && pathname.startsWith('/api/queue/')) {
     const qid = pathname.slice('/api/queue/'.length);
+    const device = clean(url.searchParams.get('device') || '', 40);
+    const item = state.queue.find((q) => q.qid === qid);
+    if (item && !isAdmin(req) && !(device && item.device && item.device === device)) {
+      return json(res, 403, { error: 'Só quem pediu (ou o dono) pode remover.' });
+    }
     const i = state.queue.findIndex((q) => q.qid === qid);
     if (i >= 0) state.queue.splice(i, 1);
     persist();
@@ -535,6 +608,7 @@ async function handleApi(req, res, pathname, url) {
   }
 
   if (req.method === 'POST' && pathname === '/api/queue/move') {
+    if (!isAdmin(req)) return denyAdmin(res);
     const body = (await readJson(req)) || {};
     const i = state.queue.findIndex((q) => q.qid === body.qid);
     if (i < 0) return json(res, 404, { error: 'Item não encontrado.' });
@@ -546,6 +620,7 @@ async function handleApi(req, res, pathname, url) {
   }
 
   if (req.method === 'POST' && pathname === '/api/queue/clear') {
+    if (!isAdmin(req)) return denyAdmin(res);
     state.queue = [];
     persist();
     return json(res, 200, { ok: true, state: publicState() });
@@ -553,6 +628,7 @@ async function handleApi(req, res, pathname, url) {
 
   // ---- tocar / próxima / fim
   if (req.method === 'POST' && pathname === '/api/play') {
+    if (!isAdmin(req)) return denyAdmin(res);
     const body = (await readJson(req)) || {};
     let song = null;
     let singer = clean(body.singer, 60);
@@ -584,6 +660,7 @@ async function handleApi(req, res, pathname, url) {
   }
 
   if (req.method === 'POST' && pathname === '/api/song-ended') {
+    if (!isAdmin(req)) return denyAdmin(res);
     if (!state.current) return json(res, 409, { error: 'Nada tocando.' });
     if (!state.current.endedAt) {
       state.current.endedAt = new Date().toISOString();
@@ -593,6 +670,7 @@ async function handleApi(req, res, pathname, url) {
   }
 
   if (req.method === 'POST' && pathname === '/api/next') {
+    if (!isAdmin(req)) return denyAdmin(res);
     const body = (await readJson(req)) || {};
     // Proteção contra duas TVs avançarem duas vezes a mesma rodada.
     if (body.fromQid && (!state.current || state.current.qid !== body.fromQid)) {
@@ -651,6 +729,7 @@ async function handleApi(req, res, pathname, url) {
     if (req.method === 'GET') {
       return json(res, 200, { ok: true, hidden: [...hidden] });
     }
+    if (!isAdmin(req)) return denyAdmin(res);
     const body = (await readJson(req)) || {};
     const videoId = clean(body.videoId, 20);
     if (!videoId) return json(res, 400, { error: 'Música não informada.' });
@@ -693,6 +772,7 @@ async function handleApi(req, res, pathname, url) {
 
   // ---- ajustes
   if (req.method === 'POST' && pathname === '/api/settings') {
+    if (!isAdmin(req)) return denyAdmin(res);
     const body = (await readJson(req)) || {};
     if (typeof body.onePerPerson === 'boolean') state.settings.onePerPerson = body.onePerPerson;
     persist();
