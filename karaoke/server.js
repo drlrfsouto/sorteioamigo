@@ -230,7 +230,23 @@ async function runVerifyNow(limit = Infinity) {
   return true;
 }
 
-let catalog = applyVerified(mergeParaense(loadJson(CATALOG_FILE) || loadJson(SEED_FILE) || { songs: [], source: 'vazio', syncedAt: null }));
+// músicas ocultadas pelo usuário (não são karaokê de verdade) — ficam fora do catálogo
+const HIDDEN_FILE = path.join(DATA, 'hidden.json');
+let hidden = new Set((loadJson(HIDDEN_FILE) || []).filter((v) => typeof v === 'string' && v));
+function applyHidden(cat) {
+  if (!cat || !Array.isArray(cat.songs)) return cat;
+  const before = cat.songs.length;
+  cat.songs = cat.songs.filter((song) => !hidden.has(song.videoId));
+  if (before !== cat.songs.length && typeof cat.count === 'number') cat.count = cat.songs.length;
+  return cat;
+}
+
+function buildCatalog() {
+  return applyHidden(
+    applyVerified(mergeParaense(loadJson(CATALOG_FILE) || loadJson(SEED_FILE) || { songs: [], source: 'vazio', syncedAt: null }))
+  );
+}
+let catalog = buildCatalog();
 
 const defaultState = () => ({
   current: null, // {qid, videoId, title, singer, startedAt, endedAt}
@@ -322,7 +338,7 @@ async function runSync() {
   try {
     const cat = applyVerified(mergeParaense(await syncCatalog((m) => console.log(m))));
     saveJson(CATALOG_FILE, cat);
-    catalog = cat;
+    catalog = applyHidden(cat);
     // reconta porCategory com paraense incluído
     const byCategory = {};
     for (const s of cat.songs) {
@@ -628,6 +644,32 @@ async function handleApi(req, res, pathname, url) {
     else state.votes.push({ voter, value });
     persist();
     return json(res, 200, { ok: true, votes: votesSummary(), state: publicState() });
+  }
+
+  // ---- ocultar música do catálogo (não é karaokê de verdade)
+  if (pathname === '/api/hide' && (req.method === 'GET' || req.method === 'POST')) {
+    if (req.method === 'GET') {
+      return json(res, 200, { ok: true, hidden: [...hidden] });
+    }
+    const body = (await readJson(req)) || {};
+    const videoId = clean(body.videoId, 20);
+    if (!videoId) return json(res, 400, { error: 'Música não informada.' });
+    const hide = body.hide !== false;
+    if (hide) {
+      hidden.add(videoId);
+      catalog.songs = (catalog.songs || []).filter((song) => song.videoId !== videoId);
+      state.queue = state.queue.filter((q) => q.videoId !== videoId);
+      state.favorites = state.favorites.filter((f) => f.videoId !== videoId);
+      persist();
+    } else {
+      hidden.delete(videoId);
+      saveJson(HIDDEN_FILE, [...hidden]);
+      // recarrega da fonte para a música voltar ao catálogo
+      catalog = buildCatalog();
+      return json(res, 200, { ok: true, hidden: [...hidden], state: publicState() });
+    }
+    saveJson(HIDDEN_FILE, [...hidden]);
+    return json(res, 200, { ok: true, hidden: [...hidden], state: publicState() });
   }
 
   // ---- favoritos

@@ -176,7 +176,10 @@ async function loadInitial() {
   } catch { /* fica vazio */ }
 }
 
+let lastResults = []; // últimos resultados da busca (para o menu ⋮)
+
 function renderResults(songs) {
+  lastResults = songs || [];
   const box = $('#results');
   $('#pedir-hint').hidden = songs.length > 0;
   box.innerHTML = songs
@@ -190,6 +193,7 @@ function renderResults(songs) {
           <div class="sr-meta">${esc(s.duration || '')}</div>
         </div>
         <button class="btn small primary" data-ask>Pedir 🎤</button>
+        <button class="sr-more" data-more title="Mais opções" aria-label="Mais opções">⋮</button>
       </div>`
     )
     .join('');
@@ -273,6 +277,14 @@ function wire() {
 
   // pedir (delegação)
   document.addEventListener('click', (e) => {
+    if (!e.target.closest('.song-menu') && !e.target.closest('[data-more]')) closeSongMenu();
+    const moreBtn = e.target.closest('[data-more]');
+    if (moreBtn) {
+      const row = moreBtn.closest('.song-row');
+      const song = row && getSongById(row.dataset.id);
+      if (song) openSongMenu(song);
+      return;
+    }
     const askBtn = e.target.closest('[data-ask]');
     if (askBtn) {
       ask(askBtn.closest('.song-row'));
@@ -310,6 +322,48 @@ async function boot() {
   await refreshState();
   await loadInitial();
   setInterval(refreshState, 2500);
+}
+
+// ---- menu ⋮ (ocultar música que não é karaokê) ----
+function getSongById(videoId) {
+  const all = lastResults || [];
+  const f = (st && st.favorites) || [];
+  const found = all.find((s) => s.videoId === videoId) || f.find((s) => s.videoId === videoId);
+  return found || { videoId, title: '' };
+}
+
+function openSongMenu(song) {
+  closeSongMenu();
+  const m = document.createElement('div');
+  m.className = 'song-menu';
+  m.id = 'song-menu';
+  m.innerHTML = `
+    <div class="sm-title">${esc(song.title || '')}</div>
+    <button class="sm-item" data-hide>🚫 Não é karaokê — ocultar</button>
+    <button class="sm-item ghost" data-cancel>Cancelar</button>`;
+  m.addEventListener('click', async (e) => {
+    if (e.target.closest('[data-cancel]')) return closeSongMenu();
+    if (e.target.closest('[data-hide]')) {
+      try {
+        await post('/api/hide', { videoId: song.videoId });
+        toast('Oculta para todos 🚫');
+        closeSongMenu();
+        if (lastResults) {
+          lastResults = lastResults.filter((s) => s.videoId !== song.videoId);
+          renderResults(lastResults);
+        }
+        refreshState();
+      } catch (err) {
+        toast(err.message);
+      }
+    }
+  });
+  document.body.appendChild(m);
+}
+
+function closeSongMenu() {
+  const m = $('#song-menu');
+  if (m) m.remove();
 }
 
 document.addEventListener('DOMContentLoaded', boot);

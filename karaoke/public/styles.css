@@ -347,6 +347,72 @@ input::placeholder { color: #7d7894; }
 .now-info { min-width: 0; }
 .now-title { font-weight: 800; font-size: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 44vw; }
 .now-singer { color: var(--pink); font-weight: 700; font-size: 0.88rem; }
+/* menu de opções (⋮) da música */
+.more, .sr-more {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 255, 255, 0.35);
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  z-index: 3;
+}
+.sr-more {
+  position: static;
+  left: auto;
+  bottom: auto;
+  flex: 0 0 auto;
+  background: transparent;
+  border-color: var(--line);
+  color: var(--muted);
+  margin-left: 4px;
+}
+.more:hover, .sr-more:hover { border-color: var(--pink); color: var(--pink); }
+.song-menu {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 95;
+  min-width: min(320px, 88vw);
+  background: rgba(16, 15, 26, 0.99);
+  border: 1.5px solid var(--line);
+  border-radius: 18px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-shadow: var(--shadow);
+}
+.song-menu .sm-title {
+  font-size: 0.78rem;
+  color: var(--muted);
+  padding: 0 4px 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.song-menu .sm-item {
+  text-align: left;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1.5px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+  font: 700 0.92rem var(--font);
+  cursor: pointer;
+}
+.song-menu .sm-item:hover { border-color: var(--pink); }
+.song-menu .sm-item.ghost { background: transparent; color: var(--muted); }
+
 /* QR flutuante no canto do vídeo (estilo TV digital) */
 .qr-float {
   position: absolute;

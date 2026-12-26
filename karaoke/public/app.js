@@ -153,6 +153,7 @@ function cardHtml(song) {
         <span class="play-ico">▶</span>
         ${song.duration ? `<span class="dur">${esc(song.duration)}</span>` : ''}
         <button class="fav ${isFav ? 'on' : ''}" title="Minha lista" aria-label="Favoritar">❤</button>
+        <button class="more" title="Mais opções" aria-label="Mais opções">⋮</button>
       </div>
       <div class="card-title">${esc(song.title)}</div>
     </article>`;
@@ -232,6 +233,41 @@ function openModal(id) {
 }
 function closeModals() {
   $$('.modal').forEach((m) => { m.hidden = true; });
+}
+
+// ---- menu de opções da música (⋮) ----
+let menuSong = null;
+
+function openSongMenu(song) {
+  closeSongMenu();
+  menuSong = song;
+  const m = document.createElement('div');
+  m.className = 'song-menu';
+  m.id = 'song-menu';
+  m.innerHTML = `
+    <div class="sm-title">${esc(song.title)}</div>
+    <button class="sm-item" data-hide>🚫 Não é karaokê — ocultar do catálogo</button>
+    <button class="sm-item ghost" data-cancel>Cancelar</button>`;
+  m.addEventListener('click', async (e) => {
+    if (e.target.closest('[data-cancel]')) return closeSongMenu();
+    if (e.target.closest('[data-hide]')) {
+      try {
+        await post('/api/hide', { videoId: song.videoId });
+        toast('Ocultada do catálogo 🚫');
+        closeSongMenu();
+        loadHome();
+      } catch (err) {
+        toast(err.message);
+      }
+    }
+  });
+  document.body.appendChild(m);
+}
+
+function closeSongMenu() {
+  const m = $('#song-menu');
+  if (m) m.remove();
+  menuSong = null;
 }
 
 // ---- QR ----
@@ -784,6 +820,18 @@ function wire() {
 
   // cliques em cartões (delegação — vitrine e modal)
   document.addEventListener('click', (e) => {
+    // clicou fora do menu de opções? fecha
+    if (!e.target.closest('.song-menu') && !e.target.closest('.more') && !e.target.closest('[data-more]')) {
+      closeSongMenu();
+    }
+    const moreBtn = e.target.closest('.more') || e.target.closest('[data-more]');
+    if (moreBtn) {
+      e.stopPropagation();
+      const card = moreBtn.closest('.card') || moreBtn.closest('.song-row');
+      const song = card && getSong(card.dataset.id);
+      if (song) openSongMenu(song);
+      return;
+    }
     const favBtn = e.target.closest('.fav');
     if (favBtn) {
       e.stopPropagation();

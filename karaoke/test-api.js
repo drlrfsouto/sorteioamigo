@@ -143,6 +143,21 @@ async function main() {
     ok(r.status === 200 && Array.isArray(r.data.songs), `categoria ${cat} responde`, r.data.count);
   }
 
+  console.log('— ocultar música que não é karaokê —');
+  r = await j('GET', '/api/songs?limit=1');
+  const hideId = r.data.songs[0].videoId;
+  const countBefore = r.data.count;
+  r = await j('POST', '/api/hide', { videoId: hideId });
+  ok(r.data.ok === true && r.data.hidden.includes(hideId), 'ocultou do catálogo', r.data.hidden);
+  r = await j('GET', '/api/songs?limit=1');
+  ok(r.data.count === countBefore - 1, 'catálogo diminuiu ao ocultar', `${countBefore} -> ${r.data.count}`);
+  r = await j('POST', '/api/queue', { videoId: hideId, singer: 'Zeca' });
+  ok(r.status === 404, 'música oculta não pode ser pedida', r.status);
+  r = await j('POST', '/api/hide', { videoId: hideId, hide: false });
+  ok(r.data.ok === true && !r.data.hidden.includes(hideId), 'restaurou a música');
+  r = await j('GET', '/api/songs?limit=1');
+  ok(r.data.count === countBefore, 'catálogo voltou ao normal', `${r.data.count}`);
+
   r = await j('POST', '/api/queue/clear');
   ok(r.data.state.queue.length === 0, 'limpar fila');
 

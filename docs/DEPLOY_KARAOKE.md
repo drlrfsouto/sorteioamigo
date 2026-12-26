@@ -54,6 +54,17 @@ O sorteio já está instalado e rodando (guia `DEPLOY_ZIMAOS.md`)? Ótimo.
 | Onde | O que fazer |
 |---|---|
 | **TV** (navegador, tela grande) | Escolha músicas, gerencie a fila, tela cheia |
+
+### Ocultar música que não é karaokê
+
+Nos cartões (TV e celular) há um botão **⋮** com a opção
+**"Não é karaokê — ocultar do catálogo"**. A música sai do catálogo para todo
+mundo e fica registrada em `karaoke/data/hidden.json` (dentro do volume
+`karaoke_data`, sobrevive a deploy).
+
+- Para ver a lista: `curl -s http://localhost:3001/api/hide`
+- Para desfazer: `curl -s -X POST http://localhost:3001/api/hide -H 'Content-Type: application/json' -d '{"videoId":"ID","hide":false}'`
+
 | **Celular de cada convidado** | QR → busca → **Pedir** → vê a fila → **vota ao vivo** durante a música (a votação fecha no fim e a nota vai para o telão) |
 | **Quem organiza** | Pode usar a TV; ninguém vê “segredo” aqui — é karaokê 😄 |
 
