@@ -1,0 +1,11 @@
+@page{size:A4;margin:14mm}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#0b0b12;background:#fff;display:flex;align-items:center;justify-content:center;min-height:100vh}
+.placa{border:6px solid #ff2d95;border-radius:28px;padding:26px 30px;text-align:center;max-width:520px;width:100%;box-sizing:border-box}
+h1{margin:0 0 4px;font-size:clamp(24px,6vw,34px);letter-spacing:-.5px}
+.sub{margin:0 0 16px;font-size:clamp(15px,4vw,19px);color:#5a5a6e}
+.qr svg{width:100%;max-width:380px;height:auto;display:block;margin:0 auto}
+ol{text-align:left;font-size:clamp(15px,4vw,18px);line-height:1.55;margin:16px 0 0 18px;padding:0}
+.url{margin-top:14px;font-size:13px;color:#8a8a9e;word-break:break-all}
+.baixar{display:flex;gap:10px;justify-content:center;margin-top:16px}
+.baixar a{font:700 14px system-ui;text-decoration:none;color:#fff;background:#ff2d95;padding:10px 16px;border-radius:999px}
+@media print{.baixar{display:none}}
