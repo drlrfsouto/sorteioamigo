@@ -66,9 +66,34 @@ túnel nem de domínio próprio.
 - permissão **funnel** (o CLI abre a página de aprovação na primeira vez);
 - a porta pública é sempre **443** (o serviço local pode estar em qualquer porta).
 
-### Passo a passo
+### Passo a passo (ZimaOS — Tailscale roda como container)
 
-1. Ver versão e se está logado:
+No ZimaOS o binário `tailscale` **não existe no shell**: ele roda no container
+`tailscale` (imagem `tailscale/tailscale`). Use `sudo docker exec` em tudo.
+
+1. Confirmar que o container está em modo host e logado:
+
+```
+sudo docker inspect tailscale --format '{{.HostConfig.NetworkMode}}'; sudo docker exec tailscale tailscale status | head -4
+```
+
+Esperado: `host` na primeira linha, e a máquina `zimaos` na lista.
+
+2. Publicar (na primeira vez ele responde *"Funnel is not enabled on your
+   tailnet"* e mostra um link `https://login.tailscale.com/f/funnel?node=...`):
+   abra o link, aprove, e rode o comando de novo:
+
+```
+sudo docker exec tailscale tailscale funnel --bg 3001
+```
+
+3. Conferir o endereço fixo:
+
+```
+sudo docker exec tailscale tailscale funnel status
+```
+
+### Alternativa (Tailscale no próprio sistema, sem container)
 
 ```
 tailscale version
