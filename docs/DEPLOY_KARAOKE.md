@@ -159,7 +159,16 @@ sudo docker run --rm -v karaoke_data:/d -v "$PWD":/b alpine tar czf /b/karaoke-$
 Guardar o arquivo `karaoke-AAAA-MM-DD.tgz` fora do ZimaOS (Drive, pendrive).
 Para restaurar: mesmo comando com `tar xzf` no lugar de `tar czf`.
 
-## Endereço fixo (recomendado, precisa de conta Cloudflare)
+## Endereço fixo (ATIVO — Tailscale Funnel)
+
+O karaokê está publicado em **https://zimaos.tail2443a2.ts.net** (não muda mais).
+
+- QR pronto para imprimir: `docs/qr/placa.html` (A4) · `qr-karaoke.svg` · `qr-karaoke.png`
+- Conferir: `sudo docker exec tailscale tailscale funnel status`
+- Refazer depois de um reboot: o `--bg` já persiste; se precisar, repita
+  `sudo docker exec tailscale tailscale funnel --bg 3001`
+
+## Alternativa: Cloudflare Tunnel (se um dia mudar de túnel)
 
 O `trycloudflare` muda de endereço a cada reinício do túnel — e aí todo QR já
 espalhado morre. Com um **túnel nomeado** (grátis) o endereço é sempre o mesmo,
