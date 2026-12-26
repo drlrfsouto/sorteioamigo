@@ -28,7 +28,7 @@ const CAT_ROWS = [
   { key: 'catalogo', label: '🎵 Todo o catálogo' },
 ];
 
-const SCORE_SECONDS = 12; // tempo da tela de nota antes da próxima
+const SCORE_SECONDS = 10; // a nota fica 10s na tela antes da próxima
 
 const norm = (s) =>
   String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -465,11 +465,13 @@ function startCountdown() {
   if (!st || !st.current || !st.current.endedAt) return;
   if (armedFromQid === st.current.qid) return;
   armedFromQid = st.current.qid;
-  const endAt = Date.parse(st.current.endedAt) + SCORE_SECONDS * 1000;
+  if (!scoreShownAt) showScore(); // a nota precisa estar na tela antes de contar
+  const shownAt = scoreShownAt || Date.now();
 
   clearInterval(countdownTimer);
   const tick = () => {
-    const left = Math.max(0, Math.ceil((endAt - Date.now()) / 1000));
+    // conta a partir de quando a nota apareceu (evita sumir na hora por relógio torto)
+    const left = Math.max(0, Math.ceil((SCORE_SECONDS * 1000 - (Date.now() - shownAt)) / 1000));
     $('#score-countdown').textContent = left > 0 ? `Próxima música em ${left}s` : '';
     if (left <= 0) {
       clearInterval(countdownTimer);
@@ -520,12 +522,14 @@ function closePlayer() {
 
 // ---- tela de nota ----
 let lastShownAvg = -1;
+let scoreShownAt = 0; // relógio LOCAL: não depende do horário do servidor
 
 function showScore() {
   if (!st || !st.current || !st.current.endedAt) return;
   const scr = $('#score-screen');
   if (scr.hidden) {
     scr.hidden = false;
+    scoreShownAt = Date.now();
     burstConfetti();
   }
   const v = st.votes || { count: 0, avg: 0 };
@@ -544,6 +548,7 @@ function showScore() {
 function hideScore() {
   $('#score-screen').hidden = true;
   lastShownAvg = -1;
+  scoreShownAt = 0;
 }
 
 function animateNumber(el, from, to) {

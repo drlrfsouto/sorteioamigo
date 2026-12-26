@@ -421,15 +421,17 @@ input::placeholder { color: #7d7894; }
 }
 .sp-qr:hover { border-color: var(--pink); }
 .sp-qr img {
-  width: 76px;
-  height: 76px;
+  width: 176px;
+  height: 176px;
   border-radius: 10px;
   background: #fff;
   padding: 4px;
   flex: 0 0 auto;
 }
 .sp-qr-copy strong { display: block; font-size: 0.95rem; }
-.sp-qr-copy small { color: var(--muted); font-size: 0.8rem; }
+.sp-qr-copy { min-width: 0; }
+.sp-qr-copy strong { font-size: 1rem; }
+.sp-qr-copy small { color: var(--muted); font-size: 0.8rem; line-height: 1.35; display: block; }
 
 /* seções do painel */
 .sp-section h3 {
@@ -896,7 +898,7 @@ input::placeholder { color: #7d7894; }
   .side-panel { gap: 10px; }
   #queue-list, .history-list { max-height: none; overflow: visible; }
   .sp-qr { padding: 8px 10px; gap: 10px; margin: 0; }
-  .sp-qr img { width: 84px; height: 84px; }
+  .sp-qr img { width: 112px; height: 112px; }
   .sp-qr-copy small { font-size: 0.75rem; }
 }
 
