@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/styles.css?v=7">
+<link rel="stylesheet" href="/styles.css?v=8">
 </head>
 <body>
 <div class="bg-glow" aria-hidden="true"></div>
@@ -70,6 +70,12 @@
 <div id="player" class="player" hidden>
   <div class="stage">
     <div class="player-video" id="player-video"></div>
+
+    <!-- QR flutuante no canto, estilo TV digital: peça e vote pelo celular -->
+    <button class="qr-float" id="qr-float" title="Ampliar QR code">
+      <img id="qr-float-img" alt="QR code para pedir músicas e votar">
+      <span>📱 Peça e vote<br><b>pelo celular</b></span>
+    </button>
 
     <div class="player-bar" id="player-bar">
       <div class="now">
@@ -201,6 +207,6 @@
 
 <div id="toast" class="toast" hidden></div>
 
-<script src="/app.js?v=7" defer></script>
+<script src="/app.js?v=8" defer></script>
 </body>
 </html>

@@ -348,10 +348,11 @@ function openPlayerFromState(state) {
   document.body.style.overflow = 'hidden';
   // painel lateral sempre presente (QR + fila)
   $('#queue-panel').hidden = false;
+  const qrUrl = '/api/qr?url=' + encodeURIComponent(location.origin + '/f');
   const qrImg = $('#sp-qr-img');
-  if (qrImg && !qrImg.src) {
-    qrImg.src = '/api/qr?url=' + encodeURIComponent(location.origin + '/f');
-  }
+  if (qrImg && !qrImg.src) qrImg.src = qrUrl;
+  const qrFloatImg = $('#qr-float-img');
+  if (qrFloatImg && !qrFloatImg.src) qrFloatImg.src = qrUrl;
   if (st.current) {
     $('#now-title').textContent = st.current.title;
     $('#now-singer').textContent = `🎤 ${st.current.singer}`;
@@ -818,6 +819,7 @@ function wire() {
   $('#btn-full').onclick = toggleFullscreen;
   $('#btn-exit').onclick = closePlayer;
   $('#sp-close').onclick = () => ($('#queue-panel').hidden = true);
+  $('#qr-float').onclick = openQr;
   $('#player').addEventListener('mousemove', showBarTemporarily);
 
   $('#queue-list').addEventListener('click', (e) => {

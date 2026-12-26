@@ -347,6 +347,39 @@ input::placeholder { color: #7d7894; }
 .now-info { min-width: 0; }
 .now-title { font-weight: 800; font-size: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 44vw; }
 .now-singer { color: var(--pink); font-weight: 700; font-size: 0.88rem; }
+/* QR flutuante no canto do vídeo (estilo TV digital) */
+.qr-float {
+  position: absolute;
+  right: 20px;
+  bottom: 22px;
+  z-index: 61;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px 8px 8px;
+  background: rgba(255, 255, 255, 0.97);
+  border: 2px solid rgba(255, 45, 149, 0.85);
+  border-radius: 16px;
+  cursor: pointer;
+  font: 700 0.82rem var(--font);
+  color: #0b0b12;
+  text-align: left;
+  line-height: 1.25;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+.qr-float:hover { transform: scale(1.02); border-color: var(--gold); }
+.qr-float img {
+  width: clamp(170px, 16vw, 235px);
+  height: clamp(170px, 16vw, 235px);
+  display: block;
+  border-radius: 8px;
+  background: #fff;
+}
+.qr-float span { max-width: 92px; }
+.qr-float b { color: #c2187a; }
+.player-bar.hide ~ .qr-float { opacity: 0.9; }
+
 .now-votes {
   margin-top: 3px;
   font-size: 0.72rem;
@@ -421,8 +454,8 @@ input::placeholder { color: #7d7894; }
 }
 .sp-qr:hover { border-color: var(--pink); }
 .sp-qr img {
-  width: 176px;
-  height: 176px;
+  width: 124px;
+  height: 124px;
   border-radius: 10px;
   background: #fff;
   padding: 4px;
@@ -898,7 +931,10 @@ input::placeholder { color: #7d7894; }
   .side-panel { gap: 10px; }
   #queue-list, .history-list { max-height: none; overflow: visible; }
   .sp-qr { padding: 8px 10px; gap: 10px; margin: 0; }
-  .sp-qr img { width: 112px; height: 112px; }
+  .sp-qr img { width: 96px; height: 96px; }
+  .qr-float { right: 10px; bottom: 56px; padding: 6px; border-radius: 12px; }
+  .qr-float img { width: 92px; height: 92px; }
+  .qr-float span { display: none; }
   .sp-qr-copy small { font-size: 0.75rem; }
 }
 
