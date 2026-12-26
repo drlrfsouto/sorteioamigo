@@ -52,20 +52,64 @@ sudo docker rm -f karaoke-tunnel
 
 ---
 
-## Caminho B — Tailscale Funnel (sem domínio)
+## Caminho B — Tailscale Funnel (sem domínio) ✅ recomendado
 
-1. Instale o Tailscale no ZimaOS (App Store do ZimaOS ou o `curl -fsSL https://tailscale.com/install.sh | sh`).
-2. Ative o Funnel (expõe só a porta 3001 do próprio aparelho):
+O Funnel publica a porta 3001 do próprio ZimaOS em um endereço fixo
+`https://NOME-DA-MAQUINA.SEUTAILNET.ts.net`. Não precisa de container de
+túnel nem de domínio próprio.
+
+**Pré-requisitos** (o próprio comando avisa o que falta):
+
+- Tailscale **1.38.3+** nos dois lados e a máquina online no tailnet;
+- **MagicDNS** ligado;
+- **HTTPS Certificates** ligado (admin console → **DNS** → *Enable HTTPS*);
+- permissão **funnel** (o CLI abre a página de aprovação na primeira vez);
+- a porta pública é sempre **443** (o serviço local pode estar em qualquer porta).
+
+### Passo a passo
+
+1. Ver versão e se está logado:
+
+```
+tailscale version
+```
+
+```
+tailscale status | head -5
+```
+
+2. Ligar MagicDNS + HTTPS (pelo navegador do celular):
+   `login.tailscale.com/admin/dns` → **Enable MagicDNS** e **Enable HTTPS**.
+
+3. Publicar a porta do karaokê, em background (sobrevive a reboot):
 
 ```
 sudo tailscale funnel --bg 3001
 ```
 
-3. O comando mostra o endereço fixo, tipo `https://zimaos.abc123.ts.net`.
-   Esse endereço é seu para sempre (enquanto o Tailscale estiver ativo).
+Se aparecer um link `https://login.tailscale.com/f/funnel?...`, abra e aprove.
 
-> Aqui não precisa de container de túnel: o Funnel aponta direto para a porta
-> publicada do karaokê (`-p 3001:3001`).
+4. Conferir o endereço e o mapeamento:
+
+```
+sudo tailscale funnel status
+```
+
+Deve mostrar algo como `https://zimaos.alguma-coisa.ts.net` → `127.0.0.1:3001`.
+
+5. Testar **com os dados móveis do celular** (fora do Wi-Fi e fora do
+   Tailscale): abrir `https://zimaos.alguma-coisa.ts.net/f`.
+
+### Cuidados
+
+- Para desligar: `sudo tailscale funnel reset`
+- Para religar do zero depois de um `reset`: repita o comando do passo 3.
+- O Funnel **não tem login**: quem tiver o link entra. Por isso o `ADMIN_PIN`
+  é importante (só as ações de dono pedem a senha; o público pede música e
+  vota normalmente).
+- Tráfego do Funnel passa pelos relays da Tailscale e tem limite de banda —
+  suficiente para QR, fila e votos, mas não use para transmitir vídeo
+  (o vídeo toca direto do YouTube na TV, não passa pelo Funnel).
 
 ---
 
